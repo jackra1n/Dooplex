@@ -459,7 +459,7 @@ internal fun CollectionScreen(
         val railOpacity = animateFloatAsState(if (showAlphabet) 1f else 0f, tween(150), label = "alphabet reveal")
         // The hidden rail is some 27 buttons, so it is built once the page has faded in (or the
         // moment it is needed) instead of in the frame that builds the grid.
-        LaunchedEffect(Unit) {
+        if (!railMounted) LaunchedEffect(columns, lastIndex, controlsEnabled) {
             snapshotFlow { showAlphabet || dip.alpha == 1f && grid.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
             if (!showAlphabet) repeat(2) { withFrameNanos { } }
             railMounted = true
