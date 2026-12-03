@@ -229,7 +229,11 @@ internal fun HomeScreen(
         }
         val rowSpec = rememberEdgeScroll(edge)
         // A title changes only once its art and logo are ready, so text and picture swap together.
-        LaunchedEffect(hero?.ratingKey) {
+        val shape = if (constraints.maxWidth > 0 && constraints.maxHeight > 0) {
+            constraints.maxWidth.toFloat() / constraints.maxHeight
+        } else null
+        LaunchedEffect(hero?.ratingKey, shape) {
+            if (shape == null) return@LaunchedEffect
             val next = hero ?: return@LaunchedEffect
             val details = state.heroDetails(next)
             // A missing picture falls back to the title text and the page wash.
@@ -240,7 +244,6 @@ internal fun HomeScreen(
             }
             val art = load(details.artPath, 1280, 720)
             load(details.logoPath, 800, 310)
-            val shape = constraints.maxWidth.toFloat() / constraints.maxHeight
             val picture = art?.let { withContext(Dispatchers.Default) { heroPicture(it, shape) } }
             Analytics.mark("hero:swap")
             shownArt = picture
