@@ -4,10 +4,8 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,28 +22,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -58,6 +48,7 @@ import com.jackra1n.dooplex.plex.PlexBrowseItem
 import com.jackra1n.dooplex.ui.CollectionFocusState
 import com.jackra1n.dooplex.ui.CollectionPosterCard
 import com.jackra1n.dooplex.ui.Glass
+import com.jackra1n.dooplex.ui.KeyCap
 import com.jackra1n.dooplex.ui.Text
 import com.jackra1n.dooplex.ui.theme.CinemaColors
 import com.jackra1n.dooplex.ui.pageFade
@@ -227,7 +218,7 @@ private fun SearchKeyboard(
         KEYS.chunked(KEYS_PER_ROW).forEachIndexed { row, keys ->
             Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
                 keys.forEachIndexed { column, key ->
-                    Key(key, KEY_SIZE, enabled, if (row == 0 && column == 0) Modifier.focusRequester(firstKey) else Modifier) {
+                    KeyCap(key, KEY_SIZE, enabled = enabled, modifier = if (row == 0 && column == 0) Modifier.focusRequester(firstKey) else Modifier) {
                         onKey(key)
                     }
                 }
@@ -235,28 +226,10 @@ private fun SearchKeyboard(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
             val wide = KEY_SIZE * 2 + KEY_GAP
-            Key("Space", wide, enabled) { onKey(" ") }
-            Key("Delete", wide, enabled, onClick = onDelete)
-            Key("Clear", wide, enabled, onClick = onClear)
+            KeyCap("Space", wide, KEY_SIZE, enabled = enabled) { onKey(" ") }
+            KeyCap("Delete", wide, KEY_SIZE, enabled = enabled, onClick = onDelete)
+            KeyCap("Clear", wide, KEY_SIZE, enabled = enabled, onClick = onClear)
         }
-    }
-}
-
-@Composable
-private fun Key(label: String, width: Dp, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Box(
-        modifier.size(width = width, height = KEY_SIZE).clip(RoundedCornerShape(12.dp))
-            .background(if (focused) Glass.Light else KeyFill)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null,
-                enabled = enabled, role = Role.Button, onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (focused) Glass.Ink else CinemaColors.Foreground,
-            fontSize = if (label.length == 1) 21.sp else 15.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -265,4 +238,3 @@ private const val KEYS_PER_ROW = 6
 private val KEY_SIZE = 50.dp
 private val KEY_GAP = 6.dp
 private val KEYBOARD_WIDTH = KEY_SIZE * KEYS_PER_ROW + KEY_GAP * (KEYS_PER_ROW - 1)
-private val KeyFill = Color.White.copy(alpha = 0.06f)
