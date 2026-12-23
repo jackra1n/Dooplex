@@ -44,8 +44,9 @@ run of three passes waits for none; at 384 px it waited for 103–124 (2026-11-1
 | Memory | 96 MiB of decoded bitmaps | LRU. Bitmaps are never recycled on eviction, because a card may still draw one. |
 | Disk | 256 MiB, 8,192 files, 8 MiB per image | `cacheDir/posters-v1`. One directory scan builds an in-memory LRU index, shared by every repository in the process and started when the first repository is created, so it overlaps the Home request instead of holding up the first posters; reads and writes then touch only their own file. Writes go to a temporary file and are renamed into place. |
 
-Disk names are SHA-256 hashes that include the server and account, so the token never appears in a
-file name and two accounts never share artwork.
+Disk names are SHA-256 hashes that include the server and the profile's id, so two people never share
+artwork. The id replaced the token (2026-12-23) because switching profiles may issue a new token,
+which would have orphaned the cache.
 
 ## Handing bitmaps to the GPU
 

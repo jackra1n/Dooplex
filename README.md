@@ -68,6 +68,14 @@ with any other Plex app.
 </details>
 
 <details>
+<summary>Can several people use it?</summary>
+
+Yes, with Plex Home. Open the account menu at the top left and choose Switch profile; everyone keeps
+their own progress and watchlist.
+
+</details>
+
+<details>
 <summary>Do I need Plex Pass?</summary>
 
 Not to play from your own server at home. Outside your home network, Plex's usual rules apply.
