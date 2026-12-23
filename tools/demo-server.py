@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A fake Plex server, plex.tv and Discover in one, serving demo/library.json for screenshots. Any
-sign-in code is approved at once, and the account has this one server.
+sign-in code is approved at once, and the account has this one server. Its Plex Home has a second
+person, Robin (PIN 1234), who has watched nothing and has an empty watchlist.
 
     python3 tools/demo-server.py [port]    # default 8798
 
@@ -19,6 +20,13 @@ LIBRARY = json.loads((ROOT / "demo" / "library.json").read_text())
 ART = ROOT / "demo" / "art"
 NOW = LIBRARY["now"]
 TOKEN = "demo-token"
+ROBIN_TOKEN = "demo-token-robin"
+USERS = [
+    {"uuid": "demo", "title": "Demo", "friendlyName": "Demo", "thumb": "", "protected": False},
+    {"uuid": "robin", "title": "Robin", "friendlyName": "Robin", "thumb": "", "protected": True},
+]
+TOKENS = {"demo": TOKEN, "robin": ROBIN_TOKEN}
+PIN = "1234"
 SERVER_ID = "demo-library"
 WATCHLIST = ["sprite-fright", "his-girl-friday", "coffee-run", "hubblecast", "the-general"]
 
@@ -233,24 +241,27 @@ def watchlist():
     return container(entries, totalSize=len(entries), offset=0)
 
 
-def answer(method, path, query, host):
+def answer(method, path, query, host, token):
+    robin = token == ROBIN_TOKEN
     if method == "POST" and path == "/api/v2/pins":
         expires = datetime.now(timezone.utc) + timedelta(minutes=15)
         return {"id": 1, "code": "DEMO", "expiresAt": expires.strftime("%Y-%m-%dT%H:%M:%SZ"), "qr": ""}
     if path.startswith("/api/v2/pins/"):
         return {"id": 1, "code": "DEMO", "authToken": TOKEN}
     if path == "/api/v2/user":
-        return {"friendlyName": "Demo"}
+        return USERS[1 if robin else 0]
+    if path == "/api/v2/home/users":
+        return {"id": 1, "name": "Demo", "users": USERS}
     if path == "/api/v2/resources":
         return [{"name": LIBRARY["server"], "provides": "server", "clientIdentifier": SERVER_ID,
-                 "accessToken": TOKEN, "connections": [{"uri": f"http://{host}", "local": True}]}]
+                 "accessToken": token, "connections": [{"uri": f"http://{host}", "local": True}]}]
     if path == "/identity":
         return {"MediaContainer": {"machineIdentifier": SERVER_ID}}
     if path == "/library/sections":
         return {"MediaContainer": {"size": 2, "Directory": [
             {"key": "1", "type": "movie", "title": "Movies"}, {"key": "2", "type": "show", "title": "TV Shows"}]}}
     if path == "/library/sections/watchlist/all":
-        return watchlist()
+        return container([], totalSize=0, offset=0) if robin else watchlist()
     parts = path.strip("/").split("/")
     if parts[:2] == ["library", "sections"] and len(parts) == 4:
         entries = section_items(parts[2], query)
@@ -275,7 +286,7 @@ def answer(method, path, query, host):
     if path == "/hubs":
         return hubs(query)
     if path == "/hubs/continueWatching":
-        return continue_watching()
+        return {"MediaContainer": {"size": 0}} if robin else continue_watching()
     if path == "/hubs/search":
         return search(query)
     if path.startswith("/actions/") or path in ("/:/scrobble", "/:/unscrobble", "/:/timeline"):
@@ -293,7 +304,14 @@ class Handler(BaseHTTPRequestHandler):
             if file and (ART / file).exists():
                 return self.reply(200, (ART / file).read_bytes(), "image/png" if file.endswith(".png") else "image/jpeg")
             return self.reply(404, b"", "text/plain")
-        body = answer(method, url.path, query, self.headers.get("Host", ""))
+        parts = url.path.strip("/").split("/")
+        if method == "POST" and parts[:4] == ["api", "v2", "home", "users"] and parts[-1] == "switch":
+            if parts[4] == "robin" and query.get("pin") != [PIN]:
+                refusal = {"errors": [{"code": 1041, "message": "Invalid PIN", "status": 403}]}
+                return self.reply(403, json.dumps(refusal).encode(), "application/json")
+            return self.reply(201, json.dumps({"authToken": TOKENS[parts[4]]}).encode(), "application/json")
+        token = self.headers.get("X-Plex-Token", TOKEN)
+        body = answer(method, url.path, query, self.headers.get("Host", ""), token)
         if body is None:
             return self.reply(404, b"", "text/plain")
         self.reply(200, json.dumps(body).encode(), "application/json")
