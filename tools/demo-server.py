@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A fake Plex server, plex.tv and Discover in one, serving demo/library.json for screenshots. Any
 sign-in code is approved at once, and the account has this one server. Its Plex Home has a second
-person, Robin (PIN 1234), who has watched nothing and has an empty watchlist.
+person, Robin (PIN 1234), with nothing in Continue Watching or on the watchlist.
 
     python3 tools/demo-server.py [port]    # default 8798
 
