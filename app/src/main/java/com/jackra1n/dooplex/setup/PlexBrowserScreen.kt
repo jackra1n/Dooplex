@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jackra1n.dooplex.playback.PlaybackProofStatus
+import com.jackra1n.dooplex.plex.PlexHomeUser
 import com.jackra1n.dooplex.plex.PlexServer
 import com.jackra1n.dooplex.ui.CinemaButton
 import com.jackra1n.dooplex.ui.CornerColors
@@ -67,14 +69,20 @@ import com.jackra1n.dooplex.ui.theme.CinemaColors
 fun PlexBrowserScreen(
     state: PlexBrowserState,
     playback: PlaybackProofStatus,
+    homeUsers: List<PlexHomeUser>,
+    currentUserId: String?,
+    avatars: Map<String, ImageBitmap>,
     onLink: () -> Unit,
+    onProfile: (PlexHomeUser) -> Unit,
+    onPin: (String) -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onServer: (PlexServer) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val firstAction = remember { FocusRequester() }
-    val destination = listOf(state.stage, state.servers.map { it.id }, state.error != null)
+    val destination = listOf(state.stage, state.pinUser, homeUsers.size, state.servers.map { it.id }, state.error != null)
     var focusedDestination by remember { mutableStateOf<List<Any?>?>(null) }
 
     // Network polling must not move focus away from the user's selection.
@@ -96,11 +104,30 @@ fun PlexBrowserScreen(
             letterSpacing = 3.sp, modifier = Modifier.align(Alignment.TopStart))
         when (state.stage) {
             BrowserStage.SIGN_IN -> SignInPanel(state, firstAction, onLink, Modifier.fillMaxSize())
+            BrowserStage.PROFILES -> if (state.pinUser != null) ProfilePin(
+                user = state.pinUser,
+                avatar = avatars[state.pinUser.avatarUrl],
+                busy = state.busy,
+                error = state.error,
+                firstKey = firstAction,
+                onPin = onPin,
+                modifier = Modifier.align(Alignment.Center),
+            ) else ProfilePicker(
+                state = state,
+                users = homeUsers,
+                currentUserId = currentUserId,
+                avatars = avatars,
+                firstAction = firstAction,
+                onProfile = onProfile,
+                onRetry = onRetry,
+                modifier = Modifier.align(Alignment.Center),
+            )
             BrowserStage.SERVERS -> ServerPicker(
                 state = state,
                 firstAction = firstAction,
                 enabled = !state.busy && !playback.running,
                 onServer = onServer,
+                onSwitchProfile = onSwitchProfile,
                 onSignOut = onSignOut,
                 onRetry = onRetry,
                 modifier = Modifier.align(Alignment.Center),
@@ -116,6 +143,7 @@ private fun ServerPicker(
     firstAction: FocusRequester,
     enabled: Boolean,
     onServer: (PlexServer) -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onSignOut: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier,
@@ -160,6 +188,9 @@ private fun ServerPicker(
                 enabled = !state.busy,
                 modifier = if (state.servers.isEmpty()) Modifier.focusRequester(firstAction) else Modifier,
             ) { Text("Try again", fontSize = 16.sp) }
+            if (onSwitchProfile != null) CinemaButton(onClick = onSwitchProfile, enabled = !state.busy) {
+                Text("Switch profile", fontSize = 16.sp)
+            }
             CinemaButton(onClick = onSignOut, enabled = !state.busy) { Text("Sign out", fontSize = 16.sp) }
         }
     }

@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
  */
 @Stable
 internal class Browser(
+    val profileId: String,
     val server: PlexServer,
     val connection: PlexConnection,
     val libraries: List<PlexLibrary>,

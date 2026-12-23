@@ -166,6 +166,7 @@ internal fun CollectionNavigationBar(
     onWatchlist: () -> Unit,
     onSearch: () -> Unit,
     onDown: () -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -224,7 +225,7 @@ internal fun CollectionNavigationBar(
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             AccountChip(accountName, accountAvatar, serverName, unit, labelStyle, enabled,
-                Modifier.focusRequester(focus.account), onDown, onSwitchServer, onSignOut)
+                Modifier.focusRequester(focus.account), onDown, onSwitchProfile, onSwitchServer, onSignOut)
         }
         if (tabs.isNotEmpty()) Row(
             Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.45f }

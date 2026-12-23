@@ -3,7 +3,18 @@ package com.jackra1n.dooplex.plex
 import java.io.IOException
 
 data class PlexPin(val id: String, val code: String, val expiresAtMs: Long, val qrUrl: String)
-data class PlexAccount(val token: String, val displayName: String, val avatarUrl: String? = null)
+/**
+ * Who is watching. [token] is that person's own; [homeToken] belongs to the account that was linked
+ * with the sign-in code, and lists the Plex Home and switches between its people.
+ */
+data class PlexAccount(
+    val token: String,
+    val displayName: String,
+    val avatarUrl: String? = null,
+    val id: String = "",
+    val homeToken: String = token,
+)
+data class PlexHomeUser(val id: String, val name: String, val avatarUrl: String?, val hasPin: Boolean)
 data class PlexServerEndpoint(val uri: String, val local: Boolean, val relay: Boolean)
 data class PlexServer(
     val id: String,
@@ -102,6 +113,7 @@ enum class CollectionSort(val label: String, val direction: String, val plexValu
 }
 
 class PlexAuthenticationException(message: String) : IOException(message)
+class PlexPinException(message: String) : IOException(message)
 
 data class PlexConnection(
     val serverUrl: String,

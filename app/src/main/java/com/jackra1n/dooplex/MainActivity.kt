@@ -34,7 +34,9 @@ import com.jackra1n.dooplex.plex.PlexAccountStore
 import com.jackra1n.dooplex.plex.PlexAuthenticationException
 import com.jackra1n.dooplex.plex.PlexBrowseItem
 import com.jackra1n.dooplex.plex.PlexClient
+import com.jackra1n.dooplex.plex.PlexHomeUser
 import com.jackra1n.dooplex.plex.PlexNavigationStore
+import com.jackra1n.dooplex.plex.PlexPinException
 import com.jackra1n.dooplex.plex.PlexServer
 import com.jackra1n.dooplex.setup.BrowserStage
 import com.jackra1n.dooplex.setup.PlexBrowserScreen
@@ -54,8 +56,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var store: PlexAccountStore
     private lateinit var navigationStore: PlexNavigationStore
     private lateinit var accountClient: PlexAccountClient
-    private var account: PlexAccount? = null
-    private var accountAvatar by mutableStateOf<ImageBitmap?>(null)
+    private var account by mutableStateOf<PlexAccount?>(null)
+    private var homeUsers by mutableStateOf<List<PlexHomeUser>>(emptyList())
+    private var avatars by mutableStateOf<Map<String, ImageBitmap>>(emptyMap())
     private var browser by mutableStateOf<Browser?>(null)
     private var splash by mutableStateOf(true)
     private val pageDip by lazy { PageDip(lifecycleScope) }
@@ -97,6 +100,7 @@ class MainActivity : ComponentActivity() {
             DooplexTheme {
                 CompositionLocalProvider(LocalPageDip provides pageDip) {
                     val current = browser
+                    val switchProfile = (::showProfilePicker).takeIf { homeUsers.size > 1 }
                     if (state.stage == BrowserStage.TITLES && current != null) {
                         BrowserScreen(
                             browser = current,
@@ -104,8 +108,9 @@ class MainActivity : ComponentActivity() {
                             blocked = playback.running || state.busy,
                             error = state.error,
                             accountName = state.accountName,
-                            accountAvatar = accountAvatar,
+                            accountAvatar = avatars[account?.avatarUrl],
                             onPlay = ::play,
+                            onSwitchProfile = switchProfile,
                             onSwitchServer = ::showServerPicker,
                             onSignOut = ::signOut,
                             onLeave = ::leaveApp,
@@ -119,7 +124,13 @@ class MainActivity : ComponentActivity() {
                         PlexBrowserScreen(
                             state = state,
                             playback = playback,
+                            homeUsers = homeUsers,
+                            currentUserId = account?.id,
+                            avatars = avatars,
                             onLink = ::linkAccount,
+                            onProfile = ::selectProfile,
+                            onPin = ::enterPin,
+                            onSwitchProfile = switchProfile,
                             onServer = ::selectServer,
                             onBack = ::navigateBack,
                             onSignOut = ::signOut,
@@ -142,6 +153,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 account = saved
                 refreshAccount(saved)
+                loadHome(saved)
                 showServers(restore = true)
             }
         }
@@ -185,22 +197,46 @@ class MainActivity : ComponentActivity() {
     /** Keeps the saved name and picture current; an account saved before pictures existed gets one. */
     private fun refreshAccount(saved: PlexAccount) {
         lifecycleScope.launch {
+            loadAvatar(saved.avatarUrl)
             val current = try {
-                accountClient.account(saved.token).also { if (it != saved) store.save(it) }
+                accountClient.account(saved.token).copy(homeToken = saved.homeToken)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                saved
+                return@launch
             }
-            if (account?.token != current.token) return@launch
+            if (account != saved || current == saved) return@launch
             account = current
             if (state.accountName.isNotEmpty()) state = state.copy(accountName = current.displayName)
-            showAvatar(current)
+            loadAvatar(current.avatarUrl)
+            try {
+                store.save(current)
+            } catch (_: IllegalStateException) {
+            }
         }
     }
 
-    private fun showAvatar(current: PlexAccount) {
-        val url = current.avatarUrl ?: return
+    /** Finds out who else is in the Plex Home; without anyone, or on failure, profiles are not offered. */
+    private fun loadHome(current: PlexAccount) {
+        lifecycleScope.launch {
+            val users = try {
+                accountClient.homeUsers(current.homeToken)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@launch
+            }
+            if (account?.homeToken == current.homeToken) showHome(users)
+        }
+    }
+
+    private fun showHome(users: List<PlexHomeUser>) {
+        homeUsers = users
+        users.forEach { loadAvatar(it.avatarUrl) }
+    }
+
+    private fun loadAvatar(url: String?) {
+        if (url == null || url in avatars) return
         lifecycleScope.launch {
             val picture = try {
                 accountClient.avatar(url, AVATAR_PX).asImageBitmap()
@@ -209,7 +245,7 @@ class MainActivity : ComponentActivity() {
             } catch (_: Exception) {
                 return@launch
             }
-            if (account?.token == current.token) accountAvatar = picture
+            avatars = avatars + (url to picture)
         }
     }
 
@@ -268,7 +304,8 @@ class MainActivity : ComponentActivity() {
                     store.save(linked)
                     navigationStore.clear()
                     account = linked
-                    showAvatar(linked)
+                    loadAvatar(linked.avatarUrl)
+                    loadHome(linked)
                     splash = true
                     state = state.copy(busy = true, pin = null, pinQr = null)
                     showServers(restore = true)
@@ -294,6 +331,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun showProfilePicker() {
+        if (blocked()) return
+        chooseProfile()
+    }
+
+    private fun chooseProfile() {
+        val current = account ?: return
+        runAction {
+            state = PlexBrowserState(stage = BrowserStage.PROFILES, accountName = current.displayName, busy = homeUsers.isEmpty())
+            if (homeUsers.isEmpty()) showHome(accountClient.homeUsers(current.homeToken))
+        }
+    }
+
+    private fun selectProfile(user: PlexHomeUser) {
+        if (blocked()) return
+        when {
+            browser != null && user.id == account?.id -> resume()
+            user.hasPin -> state = state.copy(pinUser = user, error = null)
+            else -> runAction { switchProfile(user, null) }
+        }
+    }
+
+    private fun enterPin(pin: String) {
+        val user = state.pinUser ?: return
+        if (blocked()) return
+        runAction { switchProfile(user, pin) }
+    }
+
+    /** The new person opens the same server when it is shared with them. */
+    private suspend fun switchProfile(user: PlexHomeUser, pin: String?) {
+        val homeToken = checkNotNull(account).homeToken
+        val token = try {
+            accountClient.switchUser(homeToken, user.id, pin)
+        } catch (refused: PlexPinException) {
+            state = state.copy(pinUser = user, error = refused.message.takeIf { pin != null })
+            return
+        }
+        val next = PlexAccount(token, user.name, user.avatarUrl, user.id, homeToken)
+        closeBrowser()
+        account = next
+        splash = true
+        store.save(next)
+        showServers(restore = true)
+    }
+
     private fun showServerPicker() {
         if (blocked()) return
         runAction { showServers() }
@@ -306,20 +388,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun connectServer(server: PlexServer) {
-        val token = checkNotNull(account).token
+        val viewer = checkNotNull(account)
         val connection = accountClient.connect(server)
         val libraries = PlexClient(connection).libraries()
         navigationStore.rememberServer(server.id)
         val selection = navigationStore.load()
         closeBrowser()
         browser = Browser(
+            profileId = viewer.id,
             server = server,
             connection = connection,
             libraries = libraries,
             savedSelection = selection,
             navigationStore = navigationStore,
-            watchlist = WatchlistState(accountClient, token, PlexClient(connection), server.name, lifecycleScope),
-            posters = PosterRepository(this, connection),
+            watchlist = WatchlistState(accountClient, viewer.token, PlexClient(connection), server.name, lifecycleScope),
+            posters = PosterRepository(this, connection, viewer.id.ifEmpty { viewer.token }),
             scope = lifecycleScope,
             dip = pageDip,
             blocked = ::blocked,
@@ -341,7 +424,10 @@ class MainActivity : ComponentActivity() {
         if (PlaybackMonitor.state.value.running) return
         when (state.stage) {
             BrowserStage.SIGN_IN -> leaveApp()
-            BrowserStage.SERVERS -> if (browser != null) {
+            BrowserStage.PROFILES, BrowserStage.SERVERS -> if (state.pinUser != null) {
+                cancelAction()
+                state = state.copy(pinUser = null, busy = false, error = null)
+            } else if (browser != null) {
                 cancelAction()
                 resume()
             } else leaveApp()
@@ -352,6 +438,7 @@ class MainActivity : ComponentActivity() {
     private fun retry() {
         when (state.stage) {
             BrowserStage.SIGN_IN -> linkAccount()
+            BrowserStage.PROFILES -> chooseProfile()
             BrowserStage.SERVERS -> runAction { showServers() }
             BrowserStage.TITLES -> browser?.retry()
         }
@@ -371,7 +458,8 @@ class MainActivity : ComponentActivity() {
     private fun forgetAccount() {
         closeBrowser()
         account = null
-        accountAvatar = null
+        homeUsers = emptyList()
+        avatars = emptyMap()
     }
 
     private fun closeBrowser() {
@@ -421,6 +509,14 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** Only this profile's sign-in ended: the linked account can still sign it, or anyone else, in again. */
+    private fun reopenProfiles(expired: PlexAccount) {
+        closeBrowser()
+        homeUsers = emptyList()
+        account = expired.copy(token = expired.homeToken)
+        chooseProfile()
+    }
+
     private fun cancelAction() {
         actionVersion++
         actionJob?.cancel()
@@ -437,6 +533,8 @@ class MainActivity : ComponentActivity() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (expired: PlexAuthenticationException) {
+                val current = account
+                if (current != null && current.token != current.homeToken) return@launch reopenProfiles(current)
                 forgetAccount()
                 val message = try {
                     store.clear()
@@ -459,6 +557,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val PIN_GENERATIONS = 4
         const val SPLASH_LIMIT_MS = 6_000L
-        const val AVATAR_PX = 128
+        const val AVATAR_PX = 160
     }
 }

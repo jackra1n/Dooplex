@@ -32,6 +32,7 @@ internal fun BrowserScreen(
     accountName: String,
     accountAvatar: ImageBitmap?,
     onPlay: (PlexBrowseItem, Boolean) -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
     onLeave: () -> Unit,
@@ -39,7 +40,7 @@ internal fun BrowserScreen(
 ) {
     val tab = browser.tab
     val focus = browser.focus
-    val serverId = browser.server.id
+    val owner = "${browser.profileId}:${browser.server.id}"
     val collection = when (tab) {
         "movie" -> browser.movies
         "show" -> browser.shows
@@ -79,6 +80,7 @@ internal fun BrowserScreen(
             onWatchlist = { browser.openPage("watchlist") },
             onSearch = { browser.openPage("search") },
             onDown = { focus.enterHeader(route) },
+            onSwitchProfile = onSwitchProfile,
             onSwitchServer = onSwitchServer,
             onSignOut = onSignOut,
         )
@@ -97,7 +99,7 @@ internal fun BrowserScreen(
                 onPlay = onPlay, onOpen = browser::openFromHome, onBack = browser::goHome,
             )
             tab == "home" -> key(browser.home) {
-                destinations.SaveableStateProvider("$serverId:home:${browser.homeEpoch}") {
+                destinations.SaveableStateProvider("$owner:home:${browser.homeEpoch}") {
                     HomeScreen(
                         state = browser.home,
                         posters = browser.posters,
@@ -118,7 +120,7 @@ internal fun BrowserScreen(
                 ShowPage(state = page, posters = browser.posters, enabled = !blocked, onBack = browser::back, onPlay = onPlay)
             }
             collection != null -> key(collection) {
-                destinations.SaveableStateProvider("$serverId:$tab:${collection.library.key}") {
+                destinations.SaveableStateProvider("$owner:$tab:${collection.library.key}") {
                     CollectionScreen(
                         state = collection,
                         posters = browser.posters,

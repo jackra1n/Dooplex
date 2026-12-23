@@ -65,6 +65,7 @@ internal fun AccountChip(
     enabled: Boolean,
     focusModifier: Modifier,
     onDown: () -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -104,6 +105,7 @@ internal fun AccountChip(
                 serverName = serverName,
                 offset = IntOffset(0, below),
                 onDismiss = { open = false },
+                onSwitchProfile = onSwitchProfile?.let { { open = false; it() } },
                 onSwitchServer = { open = false; onSwitchServer() },
                 onSignOut = { open = false; onSignOut() },
             )
@@ -112,7 +114,7 @@ internal fun AccountChip(
 }
 
 @Composable
-private fun AccountPicture(accountName: String, avatar: ImageBitmap?, size: Dp, labelStyle: TextStyle) {
+internal fun AccountPicture(accountName: String, avatar: ImageBitmap?, size: Dp, labelStyle: TextStyle) {
     if (avatar != null) {
         Image(avatar, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).clip(CircleShape))
@@ -130,6 +132,7 @@ private fun AccountMenu(
     serverName: String,
     offset: IntOffset,
     onDismiss: () -> Unit,
+    onSwitchProfile: (() -> Unit)?,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -147,7 +150,9 @@ private fun AccountMenu(
             MenuRow("Cancel", Modifier.focusRequester(first)) { confirming = false }
             MenuRow("Sign out", onClick = onSignOut)
         } else {
-            MenuRow("Switch server", Modifier.focusRequester(first), detail = serverName, more = true, onClick = onSwitchServer)
+            if (onSwitchProfile != null) MenuRow("Switch profile", Modifier.focusRequester(first), more = true, onClick = onSwitchProfile)
+            MenuRow("Switch server", if (onSwitchProfile == null) Modifier.focusRequester(first) else Modifier,
+                detail = serverName, more = true, onClick = onSwitchServer)
             MenuDivider()
             MenuRow("Sign out") { confirming = true }
             Text("Dooplex ${BuildConfig.VERSION_NAME}", color = CinemaColors.Muted, fontSize = 13.sp,
