@@ -58,11 +58,11 @@ while the activity is stopped, though recomposition and `delay` go on. So every 
 per 8 s, kept another 3.5 MiB bitmap. Nobody had to leave the app: the box stops it 5 minutes after
 the last key. Fades cut short by quick paging piled up the same way (since `5d822a3`, 2026-11-13).
 
-**Status:** fixed 2026-12-26, tested on the emulator only. `HeroArt` finishes one fade before it
-starts the next, straight to the newest picture, so it draws two at most. Automatic rotation also
-waits while Home is hidden (the `withFrameNanos` after its `delay`). Capping the old list instead
-made the art dim during quick paging. Never let an animation's end be the only thing that frees
-memory.
+**Status:** fixed 2026-12-26; native memory then stayed at 79 MiB for the 6 minutes Home was hidden
+(box). `HeroArt` finishes one fade before it starts the next, straight to the newest picture, so it
+draws two at most. Automatic rotation also waits while Home is hidden (the `withFrameNanos` after its
+`delay`). Capping the old list instead made the art dim during quick paging. Never let an animation's
+end be the only thing that frees memory.
 
 ## Reopening Dooplex stacked a second copy
 
@@ -70,11 +70,15 @@ memory.
 process, each with its own Home and up to 96 MiB of posters (box, 2026-12-26: a `session` per reopen
 with no `destroy`, then three `trim` events at once).
 
-**Cause:** Android adds a new copy when the app is opened with a different intent than the one that
-started it, for example an installer first and the Apps screen later.
+**Cause:** Android adds a new copy each time the app is opened with a different action or category
+than the one that started it, for example by an installer first and from the Apps screen later.
 
-**Status:** fixed 2026-12-26 with `launchMode="singleTask"`, tested on the emulator only. Opening
-Dooplex while a video is playing now closes the video. `singleTop` still adds a copy in that case.
+**Status:** fixed 2026-12-26 with `launchMode="singleTask"`, tested on the emulator only. The cost:
+opening Dooplex again while a video is playing closes the video, and the player returns no position.
+Plex then gets the last one read from Zidoo's player, up to about 3 seconds old; other players lose
+that session's progress. `singleTop` keeps the video open, but still adds a copy during playback when
+the action or category differs. A player declared `singleInstance` still allows a second copy during
+playback; we have not checked whether Zidoo's is.
 
 ## The emulator crashes or never finishes booting
 
