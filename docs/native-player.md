@@ -31,7 +31,8 @@ Zidoo's player, VLC, MX Player and Just Player all read these same extras (VLC r
 (reported in issue #4), and Plex's own key ends in `file` plus the extension. Plex serves the part
 under any name: same bytes, type and ranges (checked on 1.43.6, 2026-12-26).
 `PlexClient.namedPartKey` keeps the key's extension, drops apostrophes and turns everything else but
-letters, digits, `_` and `-` into dots, so only non-ASCII characters need encoding.
+letters, digits, `_` and `-` into dots, so only non-ASCII characters need encoding. An episode without
+a number, as in daily shows, gets its air date instead: `The.Daily.Show.2024-01-15.mkv`.
 
 We do not use the original file's name (decision 2026-12-26): disc rips are often called
 `title_t00.mkv`, which finds nothing. The cost is that release details, which help find subtitles

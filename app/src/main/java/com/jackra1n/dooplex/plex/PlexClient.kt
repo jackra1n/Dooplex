@@ -642,7 +642,9 @@ class PlexClient(private val connection: PlexConnection) {
     private fun namedPartKey(partKey: String, metadata: JSONObject): String {
         fun number(name: String) = metadata.optInt(name).toString().padStart(2, '0')
         val title = if (metadata.optString("type") == "episode") {
-            "${metadata.optString("grandparentTitle")} S${number("parentIndex")}E${number("index")}"
+            val episode = if (metadata.isNull("index")) metadata.optString("originallyAvailableAt")
+                else "S${number("parentIndex")}E${number("index")}"
+            "${metadata.optString("grandparentTitle")} $episode"
         } else {
             "${metadata.optString("title")} ${metadata.optInt("year").takeIf { it > 0 } ?: ""}"
         }
