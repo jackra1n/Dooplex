@@ -52,10 +52,10 @@ Pitfalls:
 - A fresh install has no compiled code: Android runs it interpreted and JIT-compiled until its
   idle-time dexopt compiles it from a profile, and every reinstall starts over. So a benchmark right
   after `mise run upload` measures the JIT state, which may differ from an install that sat
-  overnight. The `session` event reports `odexBytes` (compiled code on disk) and
-  `compiledProfileBytes` (0 until dexopt has used a profile); compare runs only when they match.
-  A fresh install on the box has an 82,920 B odex for 3 MB of dex and no profile, so nothing is
-  compiled (2026-11-14; the emulator shows the same). A build installed two weeks earlier dropped
+  overnight. The session reports the observed sizes of the odex and reference profile files.
+  A missing or inaccessible file can report zero. Matching sizes alone cannot establish matching
+  compilation states. A fresh install on the box reported an 82,920 B odex for 3 MB of dex and a
+  zero-byte profile reading (2026-11-14). A build installed two weeks earlier dropped
   as many frames as the same code freshly installed (below), but it could not report whether it
   had been compiled, so what compiled code is worth here is still unmeasured.
 - Two builds that ask for different poster sizes push each other's files out of the disk cache

@@ -31,8 +31,10 @@ def digest(event):
     kind = event.get("event")
     where = event.get("screen") or "-"
     if kind == "session":
-        return (f"session {event.get('device')} render {event.get('render')} display {event.get('display')}"
-                f" compiled code {event.get('odexBytes', 0) // 1024} KiB from a {event.get('compiledProfileBytes', 0)} B profile")
+        summary = f"session {event.get('device')} render {event.get('render')} display {event.get('display')}"
+        if "odexBytes" in event and "compiledProfileBytes" in event:
+            summary += f" odex {event['odexBytes'] // 1024} KiB, reference profile {event['compiledProfileBytes']} B"
+        return summary
     if kind == "first-frame":
         return f"first frame after {event.get('msSinceStart')} ms"
     if kind == "slow-frame" and event.get("ms", 0) >= SLOW_MS:
