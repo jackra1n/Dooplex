@@ -99,10 +99,38 @@ class PlexAccountClient(private val clientId: String) {
         require(headerValue(token)) { "A valid Plex account token is required." }
         json {
             val value = JSONObject(request("$PLEX_TV/api/v2/user", token = token))
-            val name = sequenceOf("friendlyName", "username", "title").map { value.optString(it) }
-                .firstOrNull { it.isNotBlank() && it != "null" } ?: "Plex account"
-            PlexAccount(token, name, value.optString("thumb").takeIf(::plexHosted))
+            PlexAccount(token, displayName(value), value.optString("thumb").takeIf(::plexHosted), value.optString("uuid"))
         }
+    }
+
+    suspend fun homeUsers(homeToken: String): List<PlexHomeUser> = withContext(Dispatchers.IO) {
+        require(headerValue(homeToken)) { "A valid Plex account token is required." }
+        json {
+            val users = JSONObject(request("$PLEX_TV/api/v2/home/users", token = homeToken)).optJSONArray("users") ?: JSONArray()
+            buildList {
+                for (index in 0 until users.length()) {
+                    val user = users.getJSONObject(index)
+                    val id = user.optString("uuid")
+                    if (id.isBlank()) continue
+                    add(PlexHomeUser(id, displayName(user), user.optString("thumb").takeIf(::plexHosted), user.truth("protected")))
+                }
+            }
+        }
+    }
+
+    /** Returns the token of the person switched to. Plex has answered a wrong PIN with both 401 and 403. */
+    suspend fun switchUser(homeToken: String, userId: String, pin: String?): String = withContext(Dispatchers.IO) {
+        require(headerValue(homeToken)) { "A valid Plex account token is required." }
+        val query = if (pin == null) "" else "?pin=${encode(pin)}"
+        val answer = try {
+            request("$PLEX_TV/api/v2/home/users/${encode(userId)}/switch$query", token = homeToken, method = "POST", body = "")
+        } catch (failure: PlexAuthenticationException) {
+            throw if (pin == null) failure else PlexPinException(WRONG_PIN)
+        } catch (failure: RequestFailure) {
+            throw if (failure.status == HttpURLConnection.HTTP_FORBIDDEN) PlexPinException(WRONG_PIN) else failure
+        }
+        json { JSONObject(answer).getString("authToken") }.takeIf(::headerValue)
+            ?: throw IOException("Plex did not sign this profile in.")
     }
 
     /** The account's Plex watchlist, newest first. It lives on Plex's Discover service, not on a server. */
@@ -256,7 +284,7 @@ class PlexAccountClient(private val clientId: String) {
                 if (accountRequest && token != null && status == HttpURLConnection.HTTP_UNAUTHORIZED) {
                     throw PlexAuthenticationException("Plex sign-in expired or was revoked. Link your account again.")
                 }
-                if (status !in 200..299) throw RequestFailure("Plex request failed (HTTP $status).")
+                if (status !in 200..299) throw RequestFailure("Plex request failed (HTTP $status).", status)
                 val output = ByteArrayOutputStream()
                 client.inputStream.use { input ->
                     val buffer = ByteArray(8_192)
@@ -305,14 +333,19 @@ class PlexAccountClient(private val clientId: String) {
         return uri.scheme == "https" && uri.rawUserInfo == null && (host == "plex.tv" || host.endsWith(".plex.tv"))
     }
 
+    private fun displayName(user: JSONObject): String =
+        sequenceOf("friendlyName", "username", "title").map { user.optString(it) }
+            .firstOrNull { it.isNotBlank() && it != "null" } ?: "Plex account"
+
     private fun JSONObject.truth(name: String): Boolean = opt(name)?.toString().let {
         it == "1" || it.equals("true", ignoreCase = true)
     }
 
-    private class RequestFailure(message: String) : IOException(message)
+    private class RequestFailure(message: String, val status: Int = 0) : IOException(message)
 
     private companion object {
         const val WATCHLIST_PAGE = 100
+        const val WRONG_PIN = "That PIN is not right. Try again."
         // Development builds can point every account request at tools/demo-server.py instead.
         val PLEX_TV = BuildConfig.DEMO_URL.ifEmpty { "https://plex.tv" }
         val DISCOVER = BuildConfig.DEMO_URL.ifEmpty { "https://discover.provider.plex.tv" }

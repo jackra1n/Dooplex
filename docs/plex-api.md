@@ -16,6 +16,21 @@ The endpoints Dooplex uses and the details that were not obvious. Account calls 
   `MainActivity.linkAccount` makes up to 4 codes in turn, then shows an error with a "Try again"
   button, so an unattended sign-in screen stops polling eventually.
 
+## Plex Home profiles
+
+- `GET /api/v2/home/users` lists the people in the Home (`uuid`, name, `thumb`, `protected` when
+  they have a PIN). `POST /api/v2/home/users/<uuid>/switch?pin=<pin>` answers with that person's
+  `authToken`. Neither is officially documented; the format was checked against python-plexapi,
+  Plezy and plx-native (2026-12-23).
+- **Both calls use the linked account's token** (`PlexAccount.homeToken`), never the current
+  profile's: plex.tv answers 401 to a managed user who asks for the list. Everything else uses the
+  current profile's `token`, including the resource list, which gives the server token that Plex
+  files progress under.
+- **A wrong PIN is 403 with error code 1041 in Plezy and 401 in plx-native**, so `switchUser`
+  treats either as a wrong PIN. A 401 without a PIN still means the sign-in ended.
+- If only the profile's token is refused, the profile picker opens; if the linked account's is
+  refused too, the sign-in screen does.
+
 ## Connecting to a server
 
 - plex.tv's resource list gives each server several addresses (local, remote, relay). Dooplex asks

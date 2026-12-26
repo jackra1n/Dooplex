@@ -73,9 +73,15 @@ above Search and Watchlist, so moving up to it never leaves it pressed against t
 The account sits at the left of the top bar (Left from the Home tab): a round picture (the Plex
 account's avatar, or its initial) that grows into a light pill with the account name while focused,
 the same light as a focused tab, so it is obvious where focus is.
-Selecting it opens a small glass panel under it (`AccountMenu.kt`): **Switch server** (with the
+Selecting it opens a small glass panel under it (`AccountMenu.kt`): **Switch profile** when the Plex
+Home has more than one person, **Switch server** (with the
 current server's name), a divider, then **Sign out**, which asks once more because linking again
 means scanning the sign-in code. Rows light up like the focused tab (`Glass.Light` with dark ink).
+
+**Switch profile** opens "Who's watching?" (`ProfilePicker.kt`) with focus on someone other than the
+current person, so between two people switching is OK three times from the account. A profile with a
+PIN shows a number pad; the fourth digit submits, and a remote's number keys work too. Dooplex
+starts as whoever watched last, without asking for the PIN again.
 
 Holding OK on a poster or episode, or pressing the remote's Menu key, opens the title's menu
 (`ItemMenu.kt`) beside the card, on its right unless there is no room: **Media info** for movies

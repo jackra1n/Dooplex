@@ -41,7 +41,8 @@ import kotlinx.coroutines.sync.withPermit
  * Newest demand is served first, so the posters on screen win over ones scrolled past.
  * Queued requests disappear with their last consumer; started ones finish and fill the caches.
  */
-class PosterRepository(context: Context, private val connection: PlexConnection) : Closeable {
+/** [viewer] keeps each person's cached artwork apart; unlike their token it survives a profile switch. */
+class PosterRepository(context: Context, private val connection: PlexConnection, private val viewer: String) : Closeable {
     private val client = PlexClient(connection)
     private val disk = PosterDiskCache.shared(File(context.applicationContext.cacheDir, "posters-v1"))
     // Downloads and decodes run just above background priority, as Glide's do, so they give way
@@ -65,7 +66,7 @@ class PosterRepository(context: Context, private val connection: PlexConnection)
 
     private val diskScope by lazy {
         val digest = MessageDigest.getInstance("SHA-256")
-        for (value in listOf(connection.serverUrl, connection.token, connection.clientId)) {
+        for (value in listOf(connection.serverUrl, viewer, connection.clientId)) {
             digest.update(value.toByteArray(Charsets.UTF_8))
             digest.update(0.toByte())
         }

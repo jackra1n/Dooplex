@@ -31,7 +31,7 @@ Packages under `app/src/main/java/com/jackra1n/dooplex/`, one per feature:
 | `details` | Movie details, and the loader search and watchlist use to open them. |
 | `search` | The search page and its state. |
 | `watchlist` | The watchlist page and its state. |
-| `setup` | Sign-in, server and library pickers, the start screen. |
+| `setup` | Sign-in, profile and server pickers, the start screen. |
 | `playback` | Handing off to Zidoo's player (or another player) and reporting progress to Plex. |
 | `artwork` | Poster loading and caching, artwork painters, the background wash. |
 | `plex` | Plex clients, saved account and navigation, models. |
