@@ -159,6 +159,8 @@ internal fun HomeScreen(
         if (!enabled || selected != null || heroes.size < 2) return@LaunchedEffect
         heroes.getOrNull((heroIndex + 1).mod(heroes.size))?.let { state.heroDetails(it) }
         delay(HERO_SECONDS * 1000)
+        // No frames arrive while Home is hidden, so this waits until it is back on screen.
+        withFrameNanos { }
         if (listState.firstVisibleItemIndex == 0) page(1)
     }
     fun focusHero() {
