@@ -230,6 +230,7 @@ internal fun HomeScreen(
         }
         val rowSpec = rememberEdgeScroll(edge)
         // A title changes only once its art and logo are ready, so text and picture swap together.
+        // During quick paging the picture follows once the running fade ends.
         val shape = if (constraints.maxWidth > 0 && constraints.maxHeight > 0) {
             constraints.maxWidth.toFloat() / constraints.maxHeight
         } else null
