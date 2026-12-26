@@ -26,13 +26,16 @@ one to use; with no player at all, Dooplex says to install one.
 Zidoo's player, VLC, MX Player and Just Player all read these same extras (VLC reads `position` as a
 `Long` but falls back to an `Int`; checked in their sources, October 2026).
 
-**The URL's last segment is the original file's name**, because the player's subtitle download
-searches by it, not by `title` (reported in issue #4), and Plex's own key ends in `file` plus the
-extension. Plex serves the part under any name: same bytes, type and ranges (checked on 1.43.6,
-2026-12-26).
-`PlexClient.namedPartKey` keeps the key's extension and turns everything in the name but letters,
-digits, `_` and `-` into dots, so `The Matrix (1999).mkv` becomes `The.Matrix.1999.mkv` and only
-non-ASCII characters need encoding. If Plex sends no file path, the key stays as it is.
+**The URL's last segment is the Plex title as a release-style name**, `The.Matrix.1999.mkv` or
+`Breaking.Bad.S01E02.mkv`, because the player's subtitle download searches by it, not by `title`
+(reported in issue #4), and Plex's own key ends in `file` plus the extension. Plex serves the part
+under any name: same bytes, type and ranges (checked on 1.43.6, 2026-12-26).
+`PlexClient.namedPartKey` keeps the key's extension, drops apostrophes and turns everything else but
+letters, digits, `_` and `-` into dots, so only non-ASCII characters need encoding.
+
+We do not use the original file's name (decision 2026-12-26): disc rips are often called
+`title_t00.mkv`, which finds nothing. The cost is that release details, which help find subtitles
+with the right timing, are not in the search.
 
 The URL must be an absolute HTTP(S) Plex original-media URL. The activity is started for a result
 (`MainActivity.nativePlayer`), and `PlayerHandoff.readResult` takes the position from whichever

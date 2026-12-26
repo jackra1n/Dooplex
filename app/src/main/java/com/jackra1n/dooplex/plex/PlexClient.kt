@@ -451,8 +451,7 @@ class PlexClient(private val connection: PlexConnection) {
         if (duration <= 0) duration = metadata.optLong("duration", 0)
         if (duration <= 0) duration = part.optLong("duration", 0)
         if (duration <= 0) throw IOException("Plex did not provide a usable media duration.")
-        val file = (part.opt("file") as? String).orEmpty()
-        val streamUrl = url(namedPartKey(partKey, file), identity + ("X-Plex-Token" to connection.token))
+        val streamUrl = url(namedPartKey(partKey, metadata), identity + ("X-Plex-Token" to connection.token))
         currentCoroutineContext().ensureActive()
         PlaybackMedia(
             ratingKey = ratingKey,
@@ -638,11 +637,16 @@ class PlexClient(private val connection: PlexConnection) {
 
     /**
      * Players search subtitles by the URL's last segment, which Plex always calls `file`. The server
-     * ignores that name, so it can carry the original's.
+     * ignores that name, so it can be a release-style one: `The.Matrix.1999`, `Breaking.Bad.S01E02`.
      */
-    private fun namedPartKey(partKey: String, file: String): String {
-        val name = file.substringAfterLast(if ('/' in file) '/' else '\\').substringBeforeLast('.')
-            .replace(NAME_SEPARATORS, ".").trim('.')
+    private fun namedPartKey(partKey: String, metadata: JSONObject): String {
+        fun number(name: String) = metadata.optInt(name).toString().padStart(2, '0')
+        val title = if (metadata.optString("type") == "episode") {
+            "${metadata.optString("grandparentTitle")} S${number("parentIndex")}E${number("index")}"
+        } else {
+            "${metadata.optString("title")} ${metadata.optInt("year").takeIf { it > 0 } ?: ""}"
+        }
+        val name = title.replace(APOSTROPHES, "").replace(NAME_SEPARATORS, ".").trim('.')
         if (name.isEmpty()) return partKey
         return partKey.replace("/file", "/${encode(name)}")
     }
@@ -661,6 +665,7 @@ class PlexClient(private val connection: PlexConnection) {
         const val MAX_ARTWORK_DIMENSION = 2048
         val RATING_KEY = Regex("[0-9]+")
         val PART_KEY = Regex("/library/parts/[0-9]+/[0-9]+/file(?:\\.[A-Za-z0-9_-]+)?")
+        val APOSTROPHES = Regex("['\u2019]")
         val NAME_SEPARATORS = Regex("[^\\p{L}\\p{M}\\p{N}_-]+")
         val THUMB_PATH = Regex("/library/metadata/[0-9]+/thumb(?:/[0-9]+)?")
         val ART_PATH = Regex("/library/metadata/[0-9]+/art(?:/[0-9]+)?")
