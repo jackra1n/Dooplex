@@ -375,6 +375,9 @@ internal fun HomeScreen(
 private fun HeroArt(picture: ImageBitmap?, modifier: Modifier) {
     val layers = remember { mutableStateListOf<HeroLayer>() }
     LaunchedEffect(picture) {
+        // Fades stop while Home is hidden and restart on quick paging, so only the clearest picture stays to fade out.
+        val leaving = layers.maxByOrNull { it.alpha.value }
+        layers.retainAll { it === leaving }
         val entering = picture?.let(::HeroLayer)?.also { layers += it }
         layers.toList().forEach { layer ->
             launch {

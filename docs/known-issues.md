@@ -48,6 +48,19 @@ and above), `MainActivity` drops the decoded poster cache and the washes; cards 
 their own bitmaps. Being merely hidden behind the player (`UI_HIDDEN`) clears nothing, or every
 return would reload the posters. Analytics logs each call as a `lifecycle` event with `trim`.
 
+## Home ran out of memory after an hour hidden
+
+**Symptom:** `OutOfMemoryError` in `heroPicture` with a PSS of 1.8 GB (box, 2026-11-15). While Home
+was hidden, native memory grew 14 MB every 32 s and never fell (box, 2026-12-26).
+
+**Cause:** `HeroArt` dropped an old picture only when its fade ended, and Compose pauses animations
+while the activity is stopped, though recomposition and `delay` go on. So every hero change, once
+per 8 s, kept another 3.5 MB bitmap. Nobody had to leave the app: the box stops it 5 minutes after
+the last key. Fades cut short by quick paging piled up the same way (since `5d822a3`, 2026-11-13).
+
+**Status:** fixed 2026-12-26, tested on the emulator only. `HeroArt` keeps the clearest picture and the
+new one, at most two. Never let an animation's end be the only thing that frees memory.
+
 ## The emulator crashes or never finishes booting
 
 **Symptom:** the emulator segfaults right after "Emulator is performing a full startup", or it runs
