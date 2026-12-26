@@ -451,7 +451,10 @@ class PlexClient(private val connection: PlexConnection) {
         if (duration <= 0) duration = metadata.optLong("duration", 0)
         if (duration <= 0) duration = part.optLong("duration", 0)
         if (duration <= 0) throw IOException("Plex did not provide a usable media duration.")
-        val streamUrl = url(partKey, identity + ("X-Plex-Token" to connection.token))
+        val namedKey = namedPartKey(partKey, metadata)
+        // Zidoo's player shows all that follows the URL's last slash, token included, so end on the name.
+        val streamUrl = url(namedKey, identity + ("X-Plex-Token" to connection.token)) +
+            "&name=/${namedKey.substringAfterLast('/')}"
         currentCoroutineContext().ensureActive()
         PlaybackMedia(
             ratingKey = ratingKey,
@@ -635,6 +638,24 @@ class PlexClient(private val connection: PlexConnection) {
         }
     }
 
+    /**
+     * Players search subtitles by the URL's last segment, which Plex always calls `file`. The server
+     * ignores that name, so it can be a release-style one: `The.Matrix.1999`, `Breaking.Bad.S01E02`.
+     */
+    private fun namedPartKey(partKey: String, metadata: JSONObject): String {
+        fun number(name: String) = metadata.optInt(name).toString().padStart(2, '0')
+        val title = if (metadata.optString("type") == "episode") {
+            val episode = if (metadata.isNull("index")) metadata.optString("originallyAvailableAt")
+                else "S${number("parentIndex")}E${number("index")}"
+            "${metadata.optString("grandparentTitle")} $episode"
+        } else {
+            "${metadata.optString("title")} ${metadata.optInt("year").takeIf { it > 0 } ?: ""}"
+        }
+        val name = title.replace(APOSTROPHES, "").replace(NAME_SEPARATORS, ".").trim('.')
+        if (name.isEmpty()) return partKey
+        return partKey.replace("/file", "/${encode(name)}")
+    }
+
     private fun JSONObject.isTrue(name: String): Boolean =
         opt(name)?.toString().let { it == "1" || it.equals("true", ignoreCase = true) }
 
@@ -649,6 +670,8 @@ class PlexClient(private val connection: PlexConnection) {
         const val MAX_ARTWORK_DIMENSION = 2048
         val RATING_KEY = Regex("[0-9]+")
         val PART_KEY = Regex("/library/parts/[0-9]+/[0-9]+/file(?:\\.[A-Za-z0-9_-]+)?")
+        val APOSTROPHES = Regex("['\u2019]")
+        val NAME_SEPARATORS = Regex("[^\\p{L}\\p{M}\\p{N}_-]+")
         val THUMB_PATH = Regex("/library/metadata/[0-9]+/thumb(?:/[0-9]+)?")
         val ART_PATH = Regex("/library/metadata/[0-9]+/art(?:/[0-9]+)?")
         val TRANSPARENT = Regex("/clearLogo(?:/[0-9]+)?$|\\.(?:png|webp)$")

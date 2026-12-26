@@ -26,6 +26,24 @@ one to use; with no player at all, Dooplex says to install one.
 Zidoo's player, VLC, MX Player and Just Player all read these same extras (VLC reads `position` as a
 `Long` but falls back to an `Int`; checked in their sources, October 2026).
 
+**The URL's last segment is the Plex title as a release-style name**, `The.Matrix.1999.mkv` or
+`Breaking.Bad.S01E02.mkv`, because the player's subtitle download searches by it, not by `title`
+(reported in issue #4), and Plex's own key ends in `file` plus the extension. Plex serves the part
+under any name: same bytes, type and ranges (checked on 1.43.6, 2026-12-26).
+`PlexClient.namedPartKey` keeps the key's extension, drops apostrophes and turns everything else but
+letters, digits, `_` and `-` into dots, so only non-ASCII characters need encoding. An episode without
+a number, as in daily shows, gets its air date instead: `The.Daily.Show.2024-01-15.mkv`.
+
+**The URL also ends in `&name=/<that name>`**, because Zidoo's player takes everything after the last
+slash of the whole URL as the video's name. Without it, the subtitle search and the info screen showed
+`Reacher.S04E01.mkv?X-Plex-Client-Identifier=…`, and that query includes the token; with it, both show
+only the name (seen on the box, 2026-12-26). The slash must stay unencoded and the parameter last.
+Plex ignores it (checked on 1.43.6), and Zidoo's status service reports the path without any query.
+
+We do not use the original file's name (decision 2026-12-26): disc rips are often called
+`title_t00.mkv`, which finds nothing. The cost is that release details, which help find subtitles
+with the right timing, are not in the search.
+
 The URL must be an absolute HTTP(S) Plex original-media URL. The activity is started for a result
 (`MainActivity.nativePlayer`), and `PlayerHandoff.readResult` takes the position from whichever
 extra the player sends:
@@ -50,7 +68,9 @@ closes, so Plex shows no "now playing" for it. With Zidoo's player:
 - `status` 806 or a missing `video.path` means nothing is playing yet: keep sampling, report
   nothing. `video.status` 0 is paused and 1 is playing; `currentPosition` and `duration` are ms.
 - The reported path must match the URL we started (`NativeMediaIdentity`); a different file is an
-  error, never progress for our item.
+  error, never progress for our item. The file name is left out of the comparison: the part's id and
+  stamp before it already identify the file, and a strict match would lose progress if the player
+  reports a non-ASCII name decoded or garbled.
 - Each verified sample goes to Plex's `/:/timeline`. When the player returns, the final position
   (from the result, else the last verified sample) is sent as `stopped`. Without a verified position
   nothing is sent: no invented progress.
