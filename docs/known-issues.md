@@ -58,11 +58,11 @@ while the activity is stopped, though recomposition and `delay` go on. So every 
 per 8 s, kept another 3.5 MiB bitmap. Nobody had to leave the app: the box stops it 5 minutes after
 the last key. Fades cut short by quick paging piled up the same way (since `5d822a3`, 2026-11-13).
 
-**Status:** fixed 2026-12-26; native memory then stayed at 79 MiB for the 6 minutes Home was hidden
-(box). `HeroArt` finishes one fade before it starts the next, straight to the newest picture, so it
-draws two at most. Automatic rotation also waits while Home is hidden (the `withFrameNanos` after its
-`delay`). Capping the old list instead made the art dim during quick paging. Never let an animation's
-end be the only thing that frees memory.
+**Status:** fixed 2026-12-26; native memory then stayed at 67 MiB for the 111 minutes Home was hidden
+(box, 2026-12-27). `HeroArt` finishes one fade before it starts the next, straight to the newest
+picture, so it draws two at most. Automatic rotation also waits while Home is hidden (the
+`withFrameNanos` after its `delay`). Capping the old list instead made the art dim during quick
+paging. Never let an animation's end be the only thing that frees memory.
 
 ## Reopening Dooplex stacked a second copy
 
