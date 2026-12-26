@@ -451,7 +451,8 @@ class PlexClient(private val connection: PlexConnection) {
         if (duration <= 0) duration = metadata.optLong("duration", 0)
         if (duration <= 0) duration = part.optLong("duration", 0)
         if (duration <= 0) throw IOException("Plex did not provide a usable media duration.")
-        val streamUrl = url(namedPartKey(partKey, part.optString("file")), identity + ("X-Plex-Token" to connection.token))
+        val file = (part.opt("file") as? String).orEmpty()
+        val streamUrl = url(namedPartKey(partKey, file), identity + ("X-Plex-Token" to connection.token))
         currentCoroutineContext().ensureActive()
         PlaybackMedia(
             ratingKey = ratingKey,
@@ -640,7 +641,7 @@ class PlexClient(private val connection: PlexConnection) {
      * ignores that name, so it can carry the original's.
      */
     private fun namedPartKey(partKey: String, file: String): String {
-        val name = file.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
+        val name = file.substringAfterLast(if ('/' in file) '/' else '\\').substringBeforeLast('.')
             .replace(NAME_SEPARATORS, ".").trim('.')
         if (name.isEmpty()) return partKey
         return partKey.replace("/file", "/${encode(name)}")

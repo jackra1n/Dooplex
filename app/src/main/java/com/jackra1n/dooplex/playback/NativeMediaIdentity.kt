@@ -26,7 +26,7 @@ internal object NativeMediaIdentity {
         }
     }
 
-    /** The part's id and stamp identify it; a player may re-encode the file name after them. */
+    /** The part's id and stamp identify it; a player may report the file name after them decoded. */
     private fun partPath(uri: URI): String? = uri.rawPath?.substringBeforeLast('/')
 
     private fun mediaQuery(uri: URI): Map<String, List<String>> {
