@@ -34,11 +34,11 @@ under any name: same bytes, type and ranges (checked on 1.43.6, 2026-12-26).
 letters, digits, `_` and `-` into dots, so only non-ASCII characters need encoding. An episode without
 a number, as in daily shows, gets its air date instead: `The.Daily.Show.2024-01-15.mkv`.
 
-**The URL also ends in `&name=/<that name>`**, because Zidoo's player takes everything after the last
-slash of the whole URL as the video's name. Without it, the subtitle search and the info overlay
-showed `Reacher.S04E01.mkv?X-Plex-Client-Identifier=…` (seen on the box, 2026-12-26), and that query
-includes the token. The slash must stay unencoded and the parameter last. Plex ignores it (checked on
-1.43.6).
+**The URL also ends in `&name=/<that name>`**, because Zidoo's player seems to take everything after
+the last slash of the whole URL as the video's name. Without it, the subtitle search showed
+`Reacher.S04E01.mkv?X-Plex-Client-Identifier=…` (seen on the box, 2026-12-26), and that query includes
+the token. The slash must stay unencoded and the parameter last. Plex ignores it (checked on 1.43.6);
+what Zidoo shows with it is not confirmed yet.
 
 We do not use the original file's name (decision 2026-12-26): disc rips are often called
 `title_t00.mkv`, which finds nothing. The cost is that release details, which help find subtitles
