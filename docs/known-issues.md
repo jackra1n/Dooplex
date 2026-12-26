@@ -64,6 +64,18 @@ waits while Home is hidden (the `withFrameNanos` after its `delay`). Capping the
 made the art dim during quick paging. Never let an animation's end be the only thing that frees
 memory.
 
+## Reopening Dooplex stacked a second copy
+
+**Symptom:** after leaving and reopening the app, several `MainActivity` copies were alive in one
+process, each with its own Home and up to 96 MiB of posters (box, 2026-12-26: a `session` per reopen
+with no `destroy`, then three `trim` events at once).
+
+**Cause:** Android adds a new copy when the app is opened with a different intent than the one that
+started it, for example an installer first and the Apps screen later.
+
+**Status:** fixed 2026-12-26 with `launchMode="singleTask"`, tested on the emulator only. Opening
+Dooplex while a video is playing now closes the video. `singleTop` still adds a copy in that case.
+
 ## The emulator crashes or never finishes booting
 
 **Symptom:** the emulator segfaults right after "Emulator is performing a full startup", or it runs
