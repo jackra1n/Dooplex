@@ -451,7 +451,7 @@ class PlexClient(private val connection: PlexConnection) {
         if (duration <= 0) duration = metadata.optLong("duration", 0)
         if (duration <= 0) duration = part.optLong("duration", 0)
         if (duration <= 0) throw IOException("Plex did not provide a usable media duration.")
-        val streamUrl = url(partKey, identity + ("X-Plex-Token" to connection.token))
+        val streamUrl = url(namedPartKey(partKey, part.optString("file")), identity + ("X-Plex-Token" to connection.token))
         currentCoroutineContext().ensureActive()
         PlaybackMedia(
             ratingKey = ratingKey,
@@ -635,6 +635,17 @@ class PlexClient(private val connection: PlexConnection) {
         }
     }
 
+    /**
+     * Players search subtitles by the URL's last segment, which Plex always calls `file`. The server
+     * ignores that name, so it can carry the original's.
+     */
+    private fun namedPartKey(partKey: String, file: String): String {
+        val name = file.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
+            .replace(NAME_SEPARATORS, ".").trim('.')
+        if (name.isEmpty()) return partKey
+        return partKey.replace("/file", "/${encode(name)}")
+    }
+
     private fun JSONObject.isTrue(name: String): Boolean =
         opt(name)?.toString().let { it == "1" || it.equals("true", ignoreCase = true) }
 
@@ -649,6 +660,7 @@ class PlexClient(private val connection: PlexConnection) {
         const val MAX_ARTWORK_DIMENSION = 2048
         val RATING_KEY = Regex("[0-9]+")
         val PART_KEY = Regex("/library/parts/[0-9]+/[0-9]+/file(?:\\.[A-Za-z0-9_-]+)?")
+        val NAME_SEPARATORS = Regex("[^\\p{L}\\p{M}\\p{N}_-]+")
         val THUMB_PATH = Regex("/library/metadata/[0-9]+/thumb(?:/[0-9]+)?")
         val ART_PATH = Regex("/library/metadata/[0-9]+/art(?:/[0-9]+)?")
         val TRANSPARENT = Regex("/clearLogo(?:/[0-9]+)?$|\\.(?:png|webp)$")

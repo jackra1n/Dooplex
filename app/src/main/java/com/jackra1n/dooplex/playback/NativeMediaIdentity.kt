@@ -10,7 +10,7 @@ internal object NativeMediaIdentity {
         } catch (_: Exception) {
             return false
         }
-        if (actual.rawPath != expected.rawPath || actual.rawFragment != null) return false
+        if (partPath(actual) != partPath(expected) || actual.rawFragment != null) return false
         if (actual.isAbsolute) {
             if (!actual.scheme.equals(expected.scheme, ignoreCase = true) ||
                 !actual.host.equals(expected.host, ignoreCase = true) ||
@@ -25,6 +25,9 @@ internal object NativeMediaIdentity {
             false
         }
     }
+
+    /** The part's id and stamp identify it; a player may re-encode the file name after them. */
+    private fun partPath(uri: URI): String? = uri.rawPath?.substringBeforeLast('/')
 
     private fun mediaQuery(uri: URI): Map<String, List<String>> {
         val query = uri.rawQuery ?: return emptyMap()

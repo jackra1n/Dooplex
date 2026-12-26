@@ -26,6 +26,14 @@ one to use; with no player at all, Dooplex says to install one.
 Zidoo's player, VLC, MX Player and Just Player all read these same extras (VLC reads `position` as a
 `Long` but falls back to an `Int`; checked in their sources, October 2026).
 
+**The URL's last segment is the original file's name**, because the player's subtitle download
+searches by it, not by `title` (reported in issue #4), and Plex's own key always ends in
+`file.<ext>`. Plex serves the part under any name: same bytes, type and ranges (checked on 1.43.6,
+2026-12-26).
+`PlexClient.namedPartKey` joins the name's letters and digits with dots, so
+`The Matrix (1999).mkv` becomes `The.Matrix.1999.mkv` and only non-ASCII letters need encoding. If
+Plex sends no file path, the key stays as it is.
+
 The URL must be an absolute HTTP(S) Plex original-media URL. The activity is started for a result
 (`MainActivity.nativePlayer`), and `PlayerHandoff.readResult` takes the position from whichever
 extra the player sends:
@@ -50,7 +58,8 @@ closes, so Plex shows no "now playing" for it. With Zidoo's player:
 - `status` 806 or a missing `video.path` means nothing is playing yet: keep sampling, report
   nothing. `video.status` 0 is paused and 1 is playing; `currentPosition` and `duration` are ms.
 - The reported path must match the URL we started (`NativeMediaIdentity`); a different file is an
-  error, never progress for our item.
+  error, never progress for our item. The file name is left out of the comparison, since a player may
+  report it decoded; the part's id and stamp before it are enough.
 - Each verified sample goes to Plex's `/:/timeline`. When the player returns, the final position
   (from the result, else the last verified sample) is sent as `stopped`. Without a verified position
   nothing is sent: no invented progress.
