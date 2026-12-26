@@ -451,7 +451,10 @@ class PlexClient(private val connection: PlexConnection) {
         if (duration <= 0) duration = metadata.optLong("duration", 0)
         if (duration <= 0) duration = part.optLong("duration", 0)
         if (duration <= 0) throw IOException("Plex did not provide a usable media duration.")
-        val streamUrl = url(namedPartKey(partKey, metadata), identity + ("X-Plex-Token" to connection.token))
+        val namedKey = namedPartKey(partKey, metadata)
+        // Zidoo's player names the video by all that follows the URL's last slash, token included, so end on the name.
+        val streamUrl = url(namedKey, identity + ("X-Plex-Token" to connection.token)) +
+            "&name=/${namedKey.substringAfterLast('/')}"
         currentCoroutineContext().ensureActive()
         PlaybackMedia(
             ratingKey = ratingKey,

@@ -10,7 +10,9 @@ internal object NativeMediaIdentity {
         } catch (_: Exception) {
             return false
         }
-        if (partPath(actual) != partPath(expected) || actual.rawFragment != null) return false
+        // The part's id and stamp identify it; a player may report the file name after them differently.
+        val part = expected.rawPath.substringBeforeLast('/') + "/"
+        if (actual.rawPath?.startsWith(part) != true || actual.rawFragment != null) return false
         if (actual.isAbsolute) {
             if (!actual.scheme.equals(expected.scheme, ignoreCase = true) ||
                 !actual.host.equals(expected.host, ignoreCase = true) ||
@@ -26,17 +28,14 @@ internal object NativeMediaIdentity {
         }
     }
 
-    /** The part's id and stamp identify it; a player may report the file name after them decoded. */
-    private fun partPath(uri: URI): String? = uri.rawPath?.substringBeforeLast('/')
-
     private fun mediaQuery(uri: URI): Map<String, List<String>> {
         val query = uri.rawQuery ?: return emptyMap()
         val parameters = linkedMapOf<String, MutableList<String>>()
         for (parameter in query.split('&')) {
             val pair = parameter.split('=', limit = 2)
             val key = URLDecoder.decode(pair[0], "UTF-8")
-            // Zidoo strips these HTTP-header equivalents from its reported media path.
-            if (key.startsWith("X-Plex-", ignoreCase = true)) continue
+            // Zidoo strips these HTTP-header equivalents from its reported media path; the name is only for display.
+            if (key.isEmpty() || key == "name" || key.startsWith("X-Plex-", ignoreCase = true)) continue
             val value = URLDecoder.decode(pair.getOrElse(1) { "" }, "UTF-8")
             parameters.getOrPut(key) { mutableListOf() }.add(value)
         }
