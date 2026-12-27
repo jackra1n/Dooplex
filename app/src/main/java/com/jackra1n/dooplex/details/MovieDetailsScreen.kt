@@ -184,8 +184,11 @@ internal fun MovieDetailsScreen(
     val focusedActionRemoved = (lastFocus == DetailFocus.Retry && error == null) ||
         (lastFocus == DetailFocus.StartOver && !resume)
 
+    // Stays registered while disabled, or Back would leave the app.
     BackHandler {
-        if (reading) reading = false else onDismiss()
+        if (enabled) {
+            if (reading) reading = false else onDismiss()
+        }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val compact = maxHeight < 500.dp || maxWidth < 900.dp
