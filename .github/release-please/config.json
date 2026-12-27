@@ -15,15 +15,7 @@
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },
-        { "type": "perf", "section": "Performance" },
-        { "type": "refactor", "section": "Refactoring" },
-        { "type": "style", "section": "Styles" },
-        { "type": "docs", "section": "Documentation" },
-        { "type": "test", "section": "Tests" },
-        { "type": "deps", "section": "Dependencies" },
-        { "type": "build", "section": "Build" },
-        { "type": "ci", "section": "CI/CD" },
-        { "type": "chore", "section": "Miscellaneous", "hidden": true }
+        { "type": "perf", "section": "Performance" }
       ]
     }
   }

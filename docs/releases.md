@@ -20,8 +20,9 @@ without a release: it keeps the APK as the run's `dooplex` artifact.
   `major.minor.patch` into `versionCode` as `major * 1000000 + minor * 1000 + patch`, so every
   release installs over the previous one.
 - Before 1.0, a `feat:` bumps the minor version and a `fix:` the patch (`bump-minor-pre-major`).
-- Config: `.github/release-please/config.json` and `manifest.json`, matching czkawka-web's
-  (same changelog sections; `chore:` is hidden).
+- Config: `.github/release-please/config.json` and `manifest.json`, based on czkawka-web's.
+  The changelog lists only `feat:`, `fix:` and `perf:` commits (2026-12-27), because the rest means
+  nothing to someone installing the app.
 
 ## Signing
 
