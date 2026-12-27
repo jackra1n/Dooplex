@@ -4,14 +4,15 @@ Release by merging the release pull request; never tag or edit `version.txt` by 
 [release-please](https://github.com/googleapis/release-please) keeps that pull request open on
 `main`, collecting conventional commits into `CHANGELOG.md` and the next version. Merging it
 tags the release (`0.1.0`, no `v`) as a draft, and `.github/workflows/release.yml` builds the APK,
-attaches it as `dooplex-<version>.apk` and only then publishes the release. If the build fails, the
-draft stays hidden; re-run the failed job.
+attaches it as `dooplex-<version>.apk` and only then publishes the release. If anything fails,
+the draft stays hidden: re-run the failed job, or run the workflow by hand with the draft's tag. A
+release that is already published is never changed.
 
 `dooplex-<version>-mapping.txt.gz` next to the APK turns that version's crash reports back into file
 names and line numbers (see [dev-workflow.md](dev-workflow.md)).
 
-Run the workflow by hand (Actions → release → Run workflow) to test the signed build without a
-release: it keeps the APK as the run's `dooplex` artifact.
+Run the workflow by hand (Actions → release → Run workflow) without a tag to test the signed build
+without a release: it keeps the APK as the run's `dooplex` artifact.
 
 ## Versions
 
