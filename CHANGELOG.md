@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/jackra1n/Dooplex/compare/0.2.0...0.3.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* the details page stays open when you press play, and you come back to it after watching ([#11](https://github.com/jackra1n/Dooplex/issues/11)) ([290e7a4](https://github.com/jackra1n/Dooplex/commit/290e7a4bfc07de7da5a0ea6444eb12125c781fe1))
+
+
+### Performance
+
+* smaller app, optimized as a whole ([#10](https://github.com/jackra1n/Dooplex/issues/10)) ([c9e0a6b](https://github.com/jackra1n/Dooplex/commit/c9e0a6bf079894a31cd5fdce85c6cf028aee9825))
+
 ## [0.2.0](https://github.com/jackra1n/Dooplex/compare/0.1.0...0.2.0) (2026-12-27)
 
 
