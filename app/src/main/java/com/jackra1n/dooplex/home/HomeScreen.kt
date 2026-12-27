@@ -35,7 +35,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -159,6 +158,8 @@ internal fun HomeScreen(
         if (!enabled || selected != null || heroes.size < 2) return@LaunchedEffect
         heroes.getOrNull((heroIndex + 1).mod(heroes.size))?.let { state.heroDetails(it) }
         delay(HERO_SECONDS * 1000)
+        // No frames arrive while Home is hidden, so this waits until it is back on screen.
+        withFrameNanos { }
         if (listState.firstVisibleItemIndex == 0) page(1)
     }
     fun focusHero() {
@@ -229,6 +230,7 @@ internal fun HomeScreen(
         }
         val rowSpec = rememberEdgeScroll(edge)
         // A title changes only once its art and logo are ready, so text and picture swap together.
+        // During quick paging the picture follows once the running fade ends.
         val shape = if (constraints.maxWidth > 0 && constraints.maxHeight > 0) {
             constraints.maxWidth.toFloat() / constraints.maxHeight
         } else null
@@ -276,7 +278,7 @@ internal fun HomeScreen(
             active = enabled,
             modifier = Modifier.fillMaxSize().pageFade(),
         )
-        HeroArt(shownArt, Modifier.fillMaxSize().pageFade().graphicsLayer {
+        HeroArt({ shownArt }, Modifier.fillMaxSize().pageFade().graphicsLayer {
             translationY = if (listState.firstVisibleItemIndex == 0) -listState.firstVisibleItemScrollOffset.toFloat() else -heroHeightPx * 2
         })
         CompositionLocalProvider(LocalBringIntoViewSpec provides shelfSpec) {
@@ -370,27 +372,29 @@ internal fun HomeScreen(
 /**
  * Hero pictures cross-fade as plain bitmaps drawn with an alpha. Their shading is already in the
  * bitmap ([heroPicture]), so a swap needs no offscreen layer, which this GPU pays for in frames.
+ * A fade always finishes before the next one starts, straight to the newest picture, so this holds
+ * two at most, however many arrive while Home is hidden and fades stand still.
  */
 @Composable
-private fun HeroArt(picture: ImageBitmap?, modifier: Modifier) {
-    val layers = remember { mutableStateListOf<HeroLayer>() }
-    LaunchedEffect(picture) {
-        val entering = picture?.let(::HeroLayer)?.also { layers += it }
-        layers.toList().forEach { layer ->
-            launch {
-                layer.alpha.animateTo(if (layer === entering) 1f else 0f, tween(500))
-                if (layer !== entering) layers -= layer
-            }
+private fun HeroArt(picture: () -> ImageBitmap?, modifier: Modifier) {
+    var leaving by remember { mutableStateOf<ImageBitmap?>(null) }
+    var current by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        snapshotFlow(picture).collect { next ->
+            if (next == current) return@collect
+            leaving = current
+            current = next
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(500))
+            leaving = null
         }
     }
     Box(modifier.drawBehind {
         val screen = IntSize(size.width.roundToInt(), size.height.roundToInt())
-        layers.forEach { drawImage(it.picture, dstSize = screen, alpha = it.alpha.value) }
+        leaving?.let { drawImage(it, dstSize = screen, alpha = 1f - fade.value) }
+        current?.let { drawImage(it, dstSize = screen, alpha = fade.value) }
     })
-}
-
-private class HeroLayer(val picture: ImageBitmap) {
-    val alpha = Animatable(0f)
 }
 
 /**
