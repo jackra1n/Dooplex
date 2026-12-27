@@ -257,6 +257,8 @@ class PlaybackService : Service() {
                 .putExtra("mediaIndex", media.mediaIndex)
                 .putExtra("partIndex", media.partIndex)
             context.startForegroundService(intent)
+            // The service starts a moment later; until then the page must not think playback is over.
+            PlaybackMonitor.state.value = PlaybackMonitor.state.value.copy(running = true)
         }
 
         fun finish(context: Context, positionMs: Long?) {
