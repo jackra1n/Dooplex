@@ -166,3 +166,13 @@ lit from the top ([design.md](design.md)).
 Rows move with one retargetable critically damped spring (stiffness 170) that keeps its velocity
 when a new key arrives, instead of starting a new animation per key. Lazy lists prefetch with `LazyLayoutCacheWindow` so the next rows are composed in idle time.
 Details are in [focus-and-scrolling.md](focus-and-scrolling.md).
+
+## The baseline profile covers all of Dooplex
+
+**Decision (2026-12-27):** `app/src/main/baseline-prof.txt` marks every Dooplex class and method as
+hot. Before, the packaged profile only held the libraries' own rules.
+
+**Why:** ProfileInstaller hands the profile to Android after the first launch, so idle-time dexopt can
+compile our code without first learning what is hot. It does nothing for the first launch after an
+install. The gain on the box is not measured yet, nor is whether the box runs that dexopt at all; see
+the fresh-install pitfall in [measuring-performance.md](measuring-performance.md).

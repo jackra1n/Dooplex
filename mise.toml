@@ -4,16 +4,17 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 printf 'Crash reports: %s\nAnalytics: %s\n' "${DOOPLEX_CRASH_URL:-off}" "${DOOPLEX_ANALYTICS_URL:-off}"
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
 ./gradlew :app:assembleRelease :app:validateSigningDebug
-sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-signer="${APKSIGNER:-$sdk/build-tools/36.0.0/apksigner}"
-key="${SIGNING_KEYSTORE:-${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore}"
+signer="${APKSIGNER:-$ANDROID_HOME/build-tools/36.0.0/apksigner}"
+key="${SIGNING_KEYSTORE:-$ANDROID_USER_HOME/debug.keystore}"
 pass="${SIGNING_PASSWORD:-android}"
 apk="app/build/outputs/apk/release/dooplex.apk"
 "$signer" sign --ks "$key" --ks-pass "pass:$pass" --key-pass "pass:$pass" \
   --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
 "$signer" verify "$apk"
-python3 tools/check-dex-access.py "$apk" "$sdk/build-tools/36.0.0/dexdump"
+python3 tools/check-dex-access.py "$apk" "$ANDROID_HOME/build-tools/36.0.0/dexdump"
 printf 'Built %s\n' "$apk"
 '''
 

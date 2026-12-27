@@ -1,15 +1,20 @@
 # R8 release builds
 
-Release builds are shrunk and partly optimized by R8 (Android's code shrinker and optimizer), and
-one of its optimizations once made the app crash before drawing anything. Two guards keep that from
+Release builds are shrunk and optimized by R8 (Android's code shrinker and optimizer), and one of
+its optimizations once made the app crash before drawing anything. Two guards keep that from
 coming back; do not remove them.
 
 ## The setup
 
-`app/build.gradle.kts` turns on R8 optimization only for library code
-(`packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")`). Dooplex's own classes keep
-their names, which keeps crash reports readable; library names are renamed, and
-`app/build/outputs/mapping/release/mapping.txt` maps them back (used by `tools/trace-report.py`).
+`app/build.gradle.kts` turns on R8 for the whole app. `rules.keep` lets R8 shrink and optimize
+Dooplex's own classes but keeps their names, which keeps crash reports readable; library names are
+renamed, and `app/build/outputs/mapping/release/mapping.txt` maps them back (used by
+`tools/trace-report.py`).
+
+Until 2026-12-27, `packageScope` limited R8 to library code. Dooplex's own code then shipped
+unoptimized, with Compose's tracing and source-info calls still in it: 3.12 MB of dex instead of
+2.27 MB, a 3.45 MB APK instead of 2.60 MB. What this changes in smoothness on the box is not
+measured yet.
 
 ## The crash (October 2026)
 
@@ -26,6 +31,8 @@ itself used the broken class (through `sortedBy`), so it died too.
 
 - **`app/src/main/keepRules/rules.keep`** keeps the names of Kotlin multifile parts
   (`-keepnames class kotlin.**Kt__*` and the same for `kotlinx`), so R8 cannot move them apart.
+  Whole-app builds pass the check below without these rules too, but keep them until a whole-app
+  build has run on the box.
 - **`tools/check-dex-access.py`** runs in every `mise run build`. It reads the APK's dex files and
   fails the build when any class extends or implements a package-private class from another
   package: exactly the shape ART rejects at launch.

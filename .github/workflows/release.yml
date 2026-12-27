@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release to build and publish again; empty only tests the signed build
 
 permissions:
   contents: write
@@ -11,6 +14,7 @@ permissions:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       created: ${{ steps.release.outputs.release_created }}
@@ -23,15 +27,20 @@ jobs:
           config-file: .github/release-please/config.json
           manifest-file: .github/release-please/manifest.json
 
-  # A manual run builds the APK too and keeps it as a workflow artifact, to test signing without a release.
+  # A manual run without a tag keeps the APK as a workflow artifact, to test signing without a release.
   apk:
     needs: release-please
-    if: needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch'
+    if: ${{ !cancelled() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch') }}
+    concurrency:
+      group: release-apk-${{ inputs.tag || needs.release-please.outputs.tag || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ needs.release-please.outputs.tag }}
+      TAG: ${{ inputs.tag || needs.release-please.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -45,14 +54,23 @@ jobs:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
           MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-      - if: needs.release-please.outputs.created == 'true'
+      - if: env.TAG != ''
         run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
+          if [[ "$draft" != true ]]; then
+            echo "$TAG is already published."
+            exit
+          fi
           cp app/build/outputs/apk/release/dooplex.apk "dooplex-$TAG.apk"
-          gh release upload "$TAG" "dooplex-$TAG.apk"
+          gzip -c app/build/outputs/mapping/release/mapping.txt > "dooplex-$TAG-mapping.txt.gz"
+          gh release upload "$TAG" "dooplex-$TAG.apk" "dooplex-$TAG-mapping.txt.gz" --clobber
+          gh release edit "$TAG" --draft=false
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: needs.release-please.outputs.created != 'true'
+      - if: env.TAG == ''
         uses: actions/upload-artifact@v7
         with:
           name: dooplex
-          path: app/build/outputs/apk/release/dooplex.apk
+          path: |
+            app/build/outputs/apk/release/dooplex.apk
+            app/build/outputs/mapping/release/mapping.txt

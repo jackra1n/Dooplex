@@ -3,11 +3,16 @@
 Release by merging the release pull request; never tag or edit `version.txt` by hand.
 [release-please](https://github.com/googleapis/release-please) keeps that pull request open on
 `main`, collecting conventional commits into `CHANGELOG.md` and the next version. Merging it
-tags the release (`0.1.0`, no `v`), and `.github/workflows/release.yml` builds the APK and attaches
-it as `dooplex-<version>.apk`.
+tags the release (`0.1.0`, no `v`) as a draft, and `.github/workflows/release.yml` builds the APK,
+attaches it as `dooplex-<version>.apk` and only then publishes the release. If the build
+or upload fails, the draft stays hidden: re-run the failed job, or run the workflow by hand with the draft's tag. A
+release that is already published is never changed.
 
-Run the workflow by hand (Actions → release → Run workflow) to test the signed build without a
-release: it keeps the APK as the run's `dooplex` artifact.
+`dooplex-<version>-mapping.txt.gz` next to the APK turns that version's crash reports back into file
+names and line numbers (see [dev-workflow.md](dev-workflow.md)).
+
+Run the workflow by hand (Actions → release → Run workflow) without a tag to test the signed build
+without a release: it keeps the APK as the run's `dooplex` artifact.
 
 ## Versions
 
@@ -34,5 +39,6 @@ installed app, so switching a box between the two needs an uninstall first.
   `SIGNING_KEYSTORE=~/.android/dooplex-release.jks SIGNING_PASSWORD="$(cat ~/.android/dooplex-release.password)" mise run build`.
 - release-please runs with `RELEASE_PLEASE_TOKEN`, a personal access token, as in czkawka-web.
   Unlike the workflow's own token, its pull requests and tags can start other workflows.
-- The only build is the APK job after a release (or a manual run); there is no build on pushes or
-  pull requests.
+- `.github/workflows/ci.yml` runs `mise run build` with a throwaway debug key on every pull request,
+  including the release one, so a broken build shows up before the release. Pushes to `main` are not
+  built.

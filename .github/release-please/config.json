@@ -5,6 +5,8 @@
       "release-type": "simple",
       "initial-version": "0.1.0",
       "bump-minor-pre-major": true,
+      "draft": true,
+      "force-tag-creation": true,
       "include-component-in-tag": false,
       "include-v-in-tag": false,
       "include-v-in-release-name": false,
