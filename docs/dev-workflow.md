@@ -45,11 +45,12 @@ deadline, because a stuck logcat once blocked the whole report.
 Reports land in `crashes/`, one file each.
 
 Class names are readable as they are. For file names and line numbers, run R8's retrace with the
-`mapping.txt` of that exact build (each release has it attached); it ships inside AGP's `builder` jar:
+`mapping.txt` of that exact build (`gunzip` the one attached to a release); it ships inside AGP's
+`builder` jar:
 
 ```sh
 java -cp "$(find ~/.gradle/caches/modules-2 -name 'builder-9.5.3.jar')" \
-  com.android.tools.r8.retrace.Retrace app/build/outputs/mapping/release/mapping.txt crashes/<file>
+  com.android.tools.r8.retrace.Retrace app/build/outputs/mapping/release/mapping.txt crashes/example.txt
 ```
 
 ## Analytics
