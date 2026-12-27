@@ -31,6 +31,9 @@ jobs:
   apk:
     needs: release-please
     if: ${{ !cancelled() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch') }}
+    concurrency:
+      group: release-apk-${{ inputs.tag || needs.release-please.outputs.tag || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag || needs.release-please.outputs.tag }}
