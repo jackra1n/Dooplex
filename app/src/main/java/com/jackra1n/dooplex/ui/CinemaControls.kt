@@ -79,9 +79,8 @@ internal fun CinemaButton(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    enabled = enabled,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = { if (enabled) onClick() },
                 )
                 .defaultMinSize(minHeight = 46.dp)
                 .padding(padding),

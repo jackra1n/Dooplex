@@ -686,9 +686,8 @@ private fun DetailReadingLink(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = { if (enabled) onClick() },
             )
             .padding(vertical = 9.dp),
     )
