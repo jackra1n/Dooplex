@@ -3,21 +3,14 @@
 ## [0.3.0](https://github.com/jackra1n/Dooplex/compare/0.2.0...0.3.0) (2026-12-27)
 
 
-### Features
-
-* improve the build and release process ([c9e0a6b](https://github.com/jackra1n/Dooplex/commit/c9e0a6bf079894a31cd5fdce85c6cf028aee9825))
-
-
 ### Bug Fixes
 
-* build from a fresh checkout without ANDROID_HOME ([79f5024](https://github.com/jackra1n/Dooplex/commit/79f5024abc493b861f1b5555a7f78765cc135ad5))
-* keep the details page open while a video starts ([#11](https://github.com/jackra1n/Dooplex/issues/11)) ([290e7a4](https://github.com/jackra1n/Dooplex/commit/290e7a4bfc07de7da5a0ea6444eb12125c781fe1))
+* the details page stays open when you press play, and you come back to it after watching ([#11](https://github.com/jackra1n/Dooplex/issues/11)) ([290e7a4](https://github.com/jackra1n/Dooplex/commit/290e7a4bfc07de7da5a0ea6444eb12125c781fe1))
 
 
 ### Performance
 
-* add dooplex to the baseline profile ([b63c328](https://github.com/jackra1n/Dooplex/commit/b63c328f5c65e2a9dd2e620110ac91baedb175dc))
-* optimize the whole app with r8 ([7a5b2cb](https://github.com/jackra1n/Dooplex/commit/7a5b2cb6667560c9348e0feb577ea7a4712b0d59))
+* smaller app, optimized as a whole ([#10](https://github.com/jackra1n/Dooplex/issues/10)) ([c9e0a6b](https://github.com/jackra1n/Dooplex/commit/c9e0a6bf079894a31cd5fdce85c6cf028aee9825))
 
 ## [0.2.0](https://github.com/jackra1n/Dooplex/compare/0.1.0...0.2.0) (2026-12-27)
 
