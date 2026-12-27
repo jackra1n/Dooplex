@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import androidx.core.content.ContextCompat
 import com.jackra1n.dooplex.MainActivity
 import com.jackra1n.dooplex.plex.PlexClient
 import com.jackra1n.dooplex.plex.PlexConnection
@@ -257,7 +256,7 @@ class PlaybackService : Service() {
                 .putExtra("partKey", media.partKey)
                 .putExtra("mediaIndex", media.mediaIndex)
                 .putExtra("partIndex", media.partIndex)
-            ContextCompat.startForegroundService(context, intent)
+            context.startForegroundService(intent)
         }
 
         fun finish(context: Context, positionMs: Long?) {
