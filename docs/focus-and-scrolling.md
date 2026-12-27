@@ -77,10 +77,14 @@ When the focused element disappears or becomes unfocusable, Android hands focus 
 focusable element, the Home tab, which also marks the top bar as being navigated; the page then pulls
 focus back there. So:
 
-- **Disabled cards stay focusable** and ignore presses (`CollectionPosterCard`, `EpisodeCard`).
-  Opening details disables the cards underneath, which used to drop the clicked card's focus.
+- **Disabled cards and buttons stay focusable** and ignore presses (`CollectionPosterCard`,
+  `EpisodeCard`, `CinemaButton`). Opening details disables the cards underneath, which used to drop
+  the clicked card's focus, and starting playback disables the Play button that was just pressed.
 - **Closing details moves focus first:** the poster (or its grid, with `focusRestorer`) takes focus
   while details still covers it, then details closes.
+- **Details stays open behind the player** (2026-12-27) and refreshes when playback ends. It used to
+  close first, so the page underneath flashed up before the video. A playback that fails to start
+  shows its message over details, because the library header that would show it is covered.
 
 ## Back
 

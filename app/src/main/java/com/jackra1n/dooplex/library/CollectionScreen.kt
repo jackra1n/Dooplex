@@ -265,7 +265,8 @@ internal fun CollectionScreen(
     }
 
     fun closeDetails() {
-        focusedIndex = detailsIndex ?: focusedIndex
+        // Watching the last unwatched title takes it off the list.
+        focusedIndex = (detailsIndex ?: focusedIndex).coerceIn(0, (state.total - 1).coerceAtLeast(0))
         detailsIndex = null
         // The poster takes focus while details still covers it, so focus never falls to the first tab.
         requesters[focusedIndex]?.requestFocus()
@@ -740,10 +741,7 @@ internal fun CollectionScreen(
             enabled = !playbackRunning,
             onDismiss = ::closeDetails,
             onRetry = { state.selectMovie(selected) },
-            onPlay = { fromBeginning ->
-                closeDetails()
-                onPlay(selected, fromBeginning)
-            },
+            onPlay = { fromBeginning -> onPlay(selected, fromBeginning) },
         )
     }
 }

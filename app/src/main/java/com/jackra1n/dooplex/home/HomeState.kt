@@ -118,6 +118,10 @@ class HomeState(val connection: PlexConnection, parentScope: CoroutineScope) {
         }
     }
 
+    fun refreshDetails() {
+        selectedMovie?.let(::selectMovie)
+    }
+
     fun closeDetails() {
         detailsJob?.cancel()
         selectedMovie = null

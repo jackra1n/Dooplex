@@ -181,10 +181,7 @@ internal fun SearchScreen(
         enabled = enabled,
         onDismiss = ::closeDetails,
         onRetry = { state.details.open(selected) },
-        onPlay = { fromBeginning ->
-            closeDetails()
-            onPlay(selected, fromBeginning)
-        },
+        onPlay = { fromBeginning -> onPlay(selected, fromBeginning) },
         onShow = if (selected.type != "episode") null else { ->
             closeDetails()
             onOpen(selected)

@@ -38,6 +38,10 @@ class MovieDetailsLoader(private val client: PlexClient, private val scope: Coro
         }
     }
 
+    fun refresh() {
+        movie?.let(::open)
+    }
+
     /** Shows a title the server doesn't have, with only what the list knew. */
     fun show(item: PlexBrowseItem) {
         job?.cancel()

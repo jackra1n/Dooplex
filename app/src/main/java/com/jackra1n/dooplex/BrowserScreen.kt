@@ -153,7 +153,7 @@ internal fun BrowserScreen(
         )
     }
     browser.mediaInfo?.let { MediaInfoDialog(it, browser::closeMediaInfo) }
-    // These pages have no error area of their own, so failures there (starting playback) show briefly.
-    if (collection == null) error?.let { MessageToast(it, onDismissError) }
+    // Only a library's header shows errors; anywhere else, failures (starting playback) show briefly.
+    if (collection == null || page != null || collection.selectedMovie != null) error?.let { MessageToast(it, onDismissError) }
     browser.message?.let { MessageToast(it) { browser.message = null } }
 }

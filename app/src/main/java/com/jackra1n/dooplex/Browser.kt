@@ -235,6 +235,10 @@ internal class Browser(
         pendingMovie = null
         pendingShow = null
         home.refresh()
+        home.refreshDetails()
+        showPage?.details?.refresh()
+        search?.details?.refresh()
+        watchlist.details.refresh()
     }
 
     /** A fresh Home and libraries, as after a cold start. */

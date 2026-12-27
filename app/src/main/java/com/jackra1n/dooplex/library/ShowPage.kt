@@ -185,10 +185,7 @@ internal fun ShowPage(
         enabled = enabled,
         onDismiss = ::closeDetails,
         onRetry = { state.details.open(selected) },
-        onPlay = { fromBeginning ->
-            closeDetails()
-            onPlay(selected, fromBeginning)
-        },
+        onPlay = { fromBeginning -> onPlay(selected, fromBeginning) },
     )
 }
 

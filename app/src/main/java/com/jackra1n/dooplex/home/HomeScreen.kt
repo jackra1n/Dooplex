@@ -358,10 +358,7 @@ internal fun HomeScreen(
                 content.requestFocus()
             },
             onRetry = { state.selectMovie(selected) },
-            onPlay = { fromBeginning ->
-                state.closeDetails()
-                onPlay(selected, fromBeginning)
-            },
+            onPlay = { fromBeginning -> onPlay(selected, fromBeginning) },
             onShow = if (selected.type != "episode") null else { ->
                 state.closeDetails()
                 content.requestFocus()
