@@ -144,7 +144,7 @@ internal fun HomeScreen(
     val selected = state.selectedMovie
 
     fun page(step: Int) {
-        if (heroes.size > 1) heroIndex = (heroIndex + step).mod(heroes.size)
+        if (enabled && heroes.size > 1) heroIndex = (heroIndex + step).mod(heroes.size)
     }
 
     fun open(item: PlexBrowseItem) {
