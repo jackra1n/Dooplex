@@ -193,7 +193,9 @@ internal fun HomeScreen(
     LaunchedEffect(state.leaving) {
         val key = state.leaving ?: return@LaunchedEffect
         if (!heroFocused && focusedCard?.ratingKey == key) {
-            listOf(FocusDirection.Right, FocusDirection.Left, FocusDirection.Down, FocusDirection.Up).firstOrNull(focusManager::moveFocus)
+            for (direction in listOf(FocusDirection.Right, FocusDirection.Left, FocusDirection.Down, FocusDirection.Up)) {
+                if (focusManager.moveFocus(direction)) break
+            }
             withFrameNanos { }
         }
         state.dropLeaving()
