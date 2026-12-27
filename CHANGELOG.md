@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/jackra1n/Dooplex/compare/0.1.0...0.2.0) (2026-12-27)
+
+
+### Features
+
+* switch between plex home profiles ([#5](https://github.com/jackra1n/Dooplex/issues/5)) ([51ecf34](https://github.com/jackra1n/Dooplex/commit/51ecf34bf5561a07b9379bcc90b9eb097824aa4d))
+
+
+### Bug Fixes
+
+* subtitle search finds videos by their Plex title ([#7](https://github.com/jackra1n/Dooplex/issues/7)) ([016a3d4](https://github.com/jackra1n/Dooplex/commit/016a3d46261e9103211241f70fd43dc9635f38f1))
+* reopening the app no longer opens a second copy ([#9](https://github.com/jackra1n/Dooplex/issues/9)) ([29ed202](https://github.com/jackra1n/Dooplex/commit/29ed2024f7865b00478c4e7d1b97f87b9c47b7d9))
+* library scrolling no longer stops short ([48a3be6](https://github.com/jackra1n/Dooplex/commit/48a3be661a8069fa6be79dd454e2fcce810e7ec3)) ([c55d432](https://github.com/jackra1n/Dooplex/commit/c55d43286e84da26f8a9f4bf9e9784366e4c8df2))
+
+
+### Performance
+
+* smoother browsing and lighter poster loading ([#2](https://github.com/jackra1n/Dooplex/issues/2)) ([8225a4c](https://github.com/jackra1n/Dooplex/commit/8225a4cb0d8ea7d690782a89f5e68459319dfc53))
+
 ## 0.1.0 (2026-10-29)
 
 
