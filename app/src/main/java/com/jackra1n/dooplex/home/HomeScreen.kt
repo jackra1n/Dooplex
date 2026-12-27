@@ -144,7 +144,7 @@ internal fun HomeScreen(
     val selected = state.selectedMovie
 
     fun page(step: Int) {
-        if (heroes.size > 1) heroIndex = (heroIndex + step).mod(heroes.size)
+        if (enabled && heroes.size > 1) heroIndex = (heroIndex + step).mod(heroes.size)
     }
 
     fun open(item: PlexBrowseItem) {
@@ -358,10 +358,7 @@ internal fun HomeScreen(
                 content.requestFocus()
             },
             onRetry = { state.selectMovie(selected) },
-            onPlay = { fromBeginning ->
-                state.closeDetails()
-                onPlay(selected, fromBeginning)
-            },
+            onPlay = { fromBeginning -> onPlay(selected, fromBeginning) },
             onShow = if (selected.type != "episode") null else { ->
                 state.closeDetails()
                 content.requestFocus()

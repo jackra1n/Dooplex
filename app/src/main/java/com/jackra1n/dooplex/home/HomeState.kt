@@ -102,8 +102,13 @@ class HomeState(val connection: PlexConnection, parentScope: CoroutineScope) {
     }
 
     fun selectMovie(movie: PlexBrowseItem) {
-        detailsJob?.cancel()
         selectedMovie = detailed[movie.ratingKey] ?: movie
+        refreshDetails()
+    }
+
+    fun refreshDetails() {
+        val movie = selectedMovie ?: return
+        detailsJob?.cancel()
         detailsLoading = true
         detailsError = null
         detailsJob = scope.launch {

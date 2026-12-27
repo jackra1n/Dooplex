@@ -86,7 +86,7 @@ import kotlinx.coroutines.launch
  * D-pad Down opens the reader entry point from playback; selecting it focuses the scrollable text.
  * Reader Up/Down reach its return control at either boundary; Back returns to the hero reading link.
  * Metadata refresh never resets focus; removing Retry/Start over returns focus to playback.
- * Playback delegates unchanged to the owner's close-before-play callback; artwork is cached.
+ * It stays open behind the player, so playback returns here; artwork is cached.
  */
 @Composable
 internal fun MovieDetailsScreen(
@@ -184,8 +184,11 @@ internal fun MovieDetailsScreen(
     val focusedActionRemoved = (lastFocus == DetailFocus.Retry && error == null) ||
         (lastFocus == DetailFocus.StartOver && !resume)
 
-    BackHandler(enabled = enabled) {
-        if (reading) reading = false else onDismiss()
+    // Stays registered while disabled, or Back would leave the app.
+    BackHandler {
+        if (enabled) {
+            if (reading) reading = false else onDismiss()
+        }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val compact = maxHeight < 500.dp || maxWidth < 900.dp
@@ -686,9 +689,8 @@ private fun DetailReadingLink(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = { if (enabled) onClick() },
             )
             .padding(vertical = 9.dp),
     )
