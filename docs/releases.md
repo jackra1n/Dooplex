@@ -38,5 +38,6 @@ installed app, so switching a box between the two needs an uninstall first.
   `SIGNING_KEYSTORE=~/.android/dooplex-release.jks SIGNING_PASSWORD="$(cat ~/.android/dooplex-release.password)" mise run build`.
 - release-please runs with `RELEASE_PLEASE_TOKEN`, a personal access token, as in czkawka-web.
   Unlike the workflow's own token, its pull requests and tags can start other workflows.
-- The only build is the APK job after a release (or a manual run); there is no build on pushes or
-  pull requests.
+- `.github/workflows/ci.yml` runs `mise run build` with a throwaway debug key on every pull request,
+  including the release one, so a broken build shows up before the release. Pushes to `main` are not
+  built.
